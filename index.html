@@ -1229,7 +1229,7 @@ const SCREEN = {
       ["xlsx", "Excel", "Opens in Excel or Google Sheets"], ["txt", "Text", "Plain text, opens anywhere"]];
     const list = el("div", { class: "pagelist" });
     fmts.forEach(([k, name, about]) => list.appendChild(el("button", { type: "button", class: "pagerow", id: "dl-" + k, onclick: () => download(k) },
-      el("span", { class: "fmt", text: name.slice(0, 4) }),
+      el("span", { class: "fmt", text: k.toUpperCase() }),
       el("span", { class: "t" }, name, el("span", { class: "a" }, bi1(about))),
       el("span", { class: "chev", "aria-hidden": "true", text: "↓" }))));
     scr.append(list, el("p", { class: "status", id: "dlStatus", "aria-live": "polite" }),
