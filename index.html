@@ -145,7 +145,7 @@ main { padding-bottom: 48px; }
   font-size: 16px; font-weight: 700; border: 2px solid var(--line); color: transparent; background: transparent; line-height: 1; }
 .tick-i.done { background: var(--ok); border-color: var(--ok); color: var(--card); }
 .tick-i.later { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
-.tick-i.part { border-color: var(--ok); background: linear-gradient(90deg, var(--okbg) 50%, transparent 50%); }
+.tick-i.part { border-color: var(--gold); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 35%, transparent) 50%, transparent 50%); }
 .tick-i.mini { width: 20px; height: 20px; font-size: 12px; }
 .tick-i.mini svg { width: 12px; height: 12px; }
 .qtick { display: none; width: 24px; height: 24px; margin-right: 8px; vertical-align: -5px; }
@@ -209,6 +209,7 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
   border-radius: 10px; background: var(--soft); color: var(--accent); cursor: pointer; }
 .jumplbl { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
 .jumplbl b { color: var(--accent); margin-right: 2px; }
+.jumplbl .tick-i { display: inline-flex; vertical-align: -5px; margin-right: 6px; }
 .jumpwrap select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; font-size: 16px; padding: 0; border: 0; }
 .jumpwrap:focus-within { outline: 3px solid var(--gold); outline-offset: 1px; }
 .row2top .savest { flex: none; font-size: 13px; text-align: right; justify-content: flex-end; max-width: 46%; }
@@ -809,7 +810,8 @@ const DSPAGE = { name: "Personal Information 1", birth: "Personal Information 1"
   more: "Additional Work/Education/Training Information", sec1: "Security and Background: Part 1", sec2: "Security and Background: Part 2",
   sec3: "Security and Background: Part 3", sec4: "Security and Background: Parts 4 and 5", where: "Getting Started, Photo, and Sign and Submit" };
 const ABOUT = {"name": "Your name as in your passport, and any other names", "birth": "Sex, marital status, and where and when you were born", "nation": "Your nationality and any other country you belong to", "ids": "Your Aadhaar number, and any US ID numbers", "home": "Your home address in India", "phone": "Your phone numbers and email addresses", "social": "Social media accounts you have used", "pp": "Details printed in your passport, including its number", "purpose": "Why you are going, and whether tickets are booked", "booked": "Your flight dates and the US cities you fly to", "notbooked": "When you plan to go and for how long", "stay": "The US address where you will stay", "payer": "Who pays for the trip and how to reach them", "companions": "Anyone who is travelling with you", "visits": "Earlier trips to the US and any US driving licence", "visas": "Any US visa you had before", "refusals": "Any visa refusal or green card application", "contact": "A person in the US who knows you", "father": "Your father's name and date of birth", "mother": "Your mother's name and date of birth", "relatives": "Your family members who live in the US", "spouse": "Your husband or wife's details", "widowed": "Details of your late husband or wife", "divorced": "Details of your former husband or wife", "now": "Your work now, or that you are retired", "jobs": "Jobs you had before", "school": "Schools and colleges you went to", "more": "Languages, travel to other countries, and a few other questions", "sec1": "Yes or No questions about health", "sec2": "Yes or No questions about the law", "sec3": "Yes or No questions about security", "sec4": "Yes or No questions about visas and immigration", "where": "Where you will apply, your photo, and who is helping you"};
-const MARK = { done: "\u2713", later: "!", part: "\u25D0", todo: "\u25CB" };
+/* Colour emoji, because a dropdown list can only show text: green tick done, orange to fill later, yellow started, white not started. */
+const MARK = { done: "\u2705", later: "\uD83D\uDFE0", part: "\uD83D\uDFE1", todo: "\u26AA" };
 function groupsFor(app) {
   const a = state.answers[app] || {}, out = [];
   SECTIONS.forEach((sec) => sec.groups.forEach((g) => { if (!g.showIf || g.showIf(a)) out.push({ sec, g }); }));
@@ -999,7 +1001,7 @@ function renderTop() {
   row2();
   if (onPage) {
     const gs = groupsFor(view.app), v = { i: view.idx + 1, n: gs.length }, t = gs[view.idx].g.title;
-    $("crumbL").replaceChildren(el("b", { text: v.i + "/" + v.n }), " " + (hi(t) || t));
+    $("crumbL").replaceChildren(tickIcon(pageStatus(view.app, gs[view.idx].g), "mini"), el("b", { text: v.i + "/" + v.n }), " " + (hi(t) || t));
     $("jump").setAttribute("aria-label", bi1("Jump to page") + ", " + bi1("Page {i} of {n}", v));
     $("barFill").style.width = Math.round((view.idx + 1) / Math.max(1, gs.length) * 100) + "%";
     const j = $("jump");
@@ -1048,6 +1050,10 @@ function refreshChecks() {
         if (ok) w.classList.remove("missing");
       });
       const p = $("pagePill"); if (p) p.replaceChildren(pill(view.app, x.g));
+      /* keep this page's mark in the page picker current while typing */
+      const st = pageStatus(view.app, x.g), cl = $("crumbL");
+      if (cl && cl.firstChild && cl.firstChild.classList) cl.replaceChild(tickIcon(st, "mini"), cl.firstChild);
+      const op = $("jump").options[view.idx + 1]; if (op) op.textContent = `${MARK[st]}  ${view.idx + 1}. ${bi1(x.g.title)}`;
       const sk = $("skipBtn"); if (sk) sk.hidden = pageStatus(view.app, x.g) === "done";
       const wb = $("missWarn"); if (wb) wb.hidden = pageStatus(view.app, x.g) === "done";
     }
