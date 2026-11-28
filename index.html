@@ -214,8 +214,9 @@ body { margin: 0; -webkit-font-smoothing: antialiased; }
 .row2top .savest { flex: none; font-size: 13px; text-align: right; justify-content: flex-end; max-width: 46%; }
 .row2top .savest:empty { display: none; }
 .top { position: sticky; }
-.bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 0; background: transparent; }
-.bar > i { border-radius: 0 3px 3px 0; }
+/* Only the header's page bar sits on the header's bottom edge; the bars in cards stay in place. */
+#barWrap.bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; border-radius: 0; background: var(--soft); }
+#barWrap.bar > i { border-radius: 0 3px 3px 0; }
 main { padding-top: 20px; }
 .wrap { gap: 20px; }
 .q { border: 1px solid var(--line); border-radius: 16px; padding: 18px; gap: 12px; box-shadow: var(--shadow-1); }
@@ -992,7 +993,9 @@ function renderTop() {
   $("homeLbl").textContent = hi("Home") || "Home";
   const onPage = loaded && !badToken && view.kind === "page";
   $("jumpRow").hidden = !onPage;
-  $("barWrap").hidden = !onPage;
+  const onList = loaded && !badToken && view.kind === "pages";
+  $("barWrap").hidden = !(onPage || onList);
+  if (onList) { const p = progress(view.app); $("barFill").style.width = Math.round(p.done / Math.max(1, p.total) * 100) + "%"; }
   row2();
   if (onPage) {
     const gs = groupsFor(view.app), v = { i: view.idx + 1, n: gs.length }, t = gs[view.idx].g.title;
@@ -1124,7 +1127,6 @@ const SCREEN = {
     const app = view.app, p = progress(app), n = nextOpen(app), gs = groupsFor(app);
     scr.append(el("p", { class: "kicker", text: appName(app) }), el("h2", { bt: "All pages" }),
       el("p", { class: "lead", bt: "Green ticks are done. Tap any page to open it." }),
-      el("div", { class: "bar" }, el("i", { style: `width:${Math.round(p.done / Math.max(1, p.total) * 100)}%` })),
       el("p", { class: "hint" }, bi1("{done} of {total} pages done", p)));
     if (n >= 0) scr.appendChild(el("button", { type: "button", class: "btn", onclick: () => go({ kind: "page", app, idx: n }) },
       ...bi(p.done > 0 ? "Continue" : "Start")));
@@ -1367,7 +1369,7 @@ function exportPdf(people) {
     if (k) { doc.addPage(); y = M; }
     txt(p.name + " (" + p.role + ")", 16, true, "#1B335E", 6);
     p.pages.forEach((pg) => {
-      need(40); y += 6;
+      need(72); y += 6;
       doc.setDrawColor("#D8D4CA"); doc.line(M, y, W - M, y); y += 8;
       txt(pg.page, 12, true, "#1B335E", 4);
       pg.rows.forEach((r) => { need(30); txt(r.q, 8.5, false, "#4A5468", 1); txt(r.a || NOT, 10.5, !!r.a, r.a ? "#16213A" : "#A0581C", 6); });
