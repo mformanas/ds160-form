@@ -6,7 +6,7 @@
  * - The Answers tab has each person's answers as plain text, updated as they type.
  *
  * - The web dashboard (dashboard.html) has one shared private link, shown by DS-160 > Dashboard link.
- *   Anyone with it can start a form. Every form is listed with its number, start date and first names only;
+ *   Anyone with it can start a form. Every form is listed with its number, name, start date and first names only;
  *   its link and progress show only after its PIN. The people filling in the form never need the PIN.
  *   Five wrong PINs lock that form's PIN for an hour.
  *
@@ -119,12 +119,33 @@ function createForm(input) {
     if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { if (Number(r[0]) >= n) n = Number(r[0]) + 1; });
     const key = newKey();
     const link = FORM_URL + '#t=' + key;
-    const data = { v: 1, people: people, lang: lang, answers: people.map(function () { return {}; }), later: people.map(function () { return {}; }) };
+    const data = { v: 1, title: cleanTitle(input.title), people: people, lang: lang, answers: people.map(function () { return {}; }), later: people.map(function () { return {}; }) };
     if (input.pin) { const salt = newKey().slice(0, 16); data.pin = { s: salt, h: pinHash(input.pin, salt) }; }
-    const row = [n, new Date(), safe(people.map(function (p) { return p.name + ' (' + p.role + ')'; }).join('\n'), 500), LANGS[lang], link, '',
+    const row = [n, new Date(), peopleCell(data), LANGS[lang], link, '',
       people.map(function (p) { return p.name + ': not started'; }).join('\n'), '', key].concat(chunks(data));
     sh.appendRow(row);
     return { n: n, link: link };
+  } finally {
+    lock.releaseLock();
+  }
+}
+/* A short name the person who made the form gives it, shown on the dashboard. */
+function cleanTitle(v) { return clip(v, 60).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function peopleCell(data) {
+  return safe((data.title ? data.title + '\n' : '') + (data.people || []).map(function (p) { return p.name + ' (' + p.role + ')'; }).join('\n'), 600);
+}
+function renameForm(token, title) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const sh = formsSheet();
+    const row = findRow(sh, token);
+    if (!row) return { ok: false, error: 'gone' };
+    const data = readData(sh, row);
+    data.title = cleanTitle(title);
+    sh.getRange(row, DATA_COL, 1, NCHUNK).setValues([chunks(data)]);
+    sh.getRange(row, 3).setValues([[peopleCell(data)]]);
+    return { ok: true, form: formInfo(sh.getRange(row, 1, 1, FH.length).getValues()[0]) };
   } finally {
     lock.releaseLock();
   }
@@ -138,7 +159,7 @@ function newKey() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/
 function doPost(e) {
   let body;
   try { body = JSON.parse(e && e.postData ? e.postData.contents : '{}'); } catch (x) { return reply({ ok: false }); }
-  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status' || body.action === 'delete' || body.action === 'unlock')) return dash(body);
+  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status' || body.action === 'delete' || body.action === 'unlock' || body.action === 'rename')) return dash(body);
   if (!body || typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false, error: 'token' });
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -216,11 +237,15 @@ function dash(body) {
       if (count >= MAX_NEW_PER_DAY) return reply({ ok: false, error: 'limit' });
       if (typeof body.pin !== 'string' || !/^\d{4,8}$/.test(body.pin)) return reply({ ok: false, error: 'pin' });
       let made;
-      try { made = createForm({ people: body.people, lang: body.lang, pin: body.pin }); } catch (e) { return reply({ ok: false, error: 'names' }); }
+      try { made = createForm({ people: body.people, lang: body.lang, pin: body.pin, title: body.title }); } catch (e) { return reply({ ok: false, error: 'names' }); }
       props.setProperty('MADE', JSON.stringify({ day: day, n: count + 1 }));
       const sh = formsSheet();
       const row = findRow(sh, made.link.split('#t=')[1]);
       return reply({ ok: true, form: row ? formInfo(sh.getRange(row, 1, 1, FH.length).getValues()[0]) : null });
+    }
+    if (body.action === 'rename') {
+      if (typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false, error: 'token' });
+      return reply(renameForm(body.token, body.title));
     }
     const sh = formsSheet();
     const last = sh.getLastRow();
@@ -328,11 +353,11 @@ function checkPin(r, pin) {
     lock.releaseLock();
   }
 }
-/* What the link for others sees before the PIN: the form number, when it was made, and first names. */
+/* What the dashboard shows before the PIN: the form's number and name, when it was made, and first names. */
 function lockedInfo(r) {
   const d = rowData(r);
   const people = Array.isArray(d.people) ? d.people : [];
-  return { n: r[0], created: r[1] instanceof Date ? r[1].toISOString() : '', locked: true, hasPin: !!(d.pin && d.pin.h),
+  return { n: r[0], title: String(d.title || ''), created: r[1] instanceof Date ? r[1].toISOString() : '', locked: true, hasPin: !!(d.pin && d.pin.h),
     people: people.map(function (p) { return { name: String(p.name || '').trim().split(/\s+/)[0], role: String(p.role || '') }; }) };
 }
 function formInfo(r) {
@@ -341,7 +366,7 @@ function formInfo(r) {
   const people = Array.isArray(d.people) ? d.people : [];
   const prog = Array.isArray(d.prog) ? d.prog : [];
   const iso = function (v) { return v instanceof Date ? v.toISOString() : ''; };
-  return { n: r[0], created: iso(r[1]), saved: iso(r[5]), lang: LANGS[d.lang] || 'English only', hasPin: !!(d.pin && d.pin.h), token: r[KEY_COL - 1], link: FORM_URL + '#t=' + r[KEY_COL - 1],
+  return { n: r[0], title: String(d.title || ''), created: iso(r[1]), saved: iso(r[5]), lang: LANGS[d.lang] || 'English only', hasPin: !!(d.pin && d.pin.h), token: r[KEY_COL - 1], link: FORM_URL + '#t=' + r[KEY_COL - 1],
     people: people.map(function (p, i) { const g = prog[i] || {}; return { name: String(p.name || ''), role: String(p.role || ''), done: Number(g.done) || 0, total: Number(g.total) || 0, later: Array.isArray(g.later) ? g.later : [] }; }) };
 }
 
