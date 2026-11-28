@@ -5,10 +5,16 @@
  * - The Forms tab is the dashboard: one row per form, with its link and progress.
  * - The Answers tab has each person's answers as plain text, updated as they type.
  *
+ * - The web dashboard (dashboard.html) needs one of two private links, shown by DS-160 > Dashboard links:
+ *   your link sees every form and starts new ones; the link for others starts new forms and sees only
+ *   the forms started on that same phone or computer.
+ *
  * Deploy > Manage deployments > Web app, Execute as: Me, Who has access: Anyone.
  * Someone with a form's link can open and change only that form. Without a link, nothing can be read or written.
  */
 const FORM_URL = 'https://mformanas.github.io/ds160-form/';
+const DASH_URL = FORM_URL + 'dashboard.html';
+const MAX_NEW_PER_DAY = 40;
 const FORMS = 'Forms';
 const ANSWERS = 'Answers';
 const FH = ['Form #', 'Created', 'People', 'Language', 'Link to share', 'Last saved', 'Progress', 'Pages to fill later', 'Key', 'Data', 'Data 2', 'Data 3', 'Data 4', 'Data 5'];
@@ -22,6 +28,9 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('DS-160')
     .addItem('Start a new form', 'showNewForm')
     .addItem('Open the dashboard', 'openDashboard')
+    .addItem('Dashboard links', 'showDashboardLinks')
+    .addSeparator()
+    .addItem('Make new dashboard links (old ones stop working)', 'resetDashboardLinks')
     .addToUi();
 }
 function setup() { formsSheet(); answersSheet(); openDashboard(); }
@@ -30,6 +39,35 @@ function showNewForm() {
   const html = HtmlService.createHtmlOutput(DIALOG).setWidth(480).setHeight(600);
   SpreadsheetApp.getUi().showModalDialog(html, 'Start a new DS-160 form');
 }
+/* Two private dashboard keys, kept in this script's properties, never in the Sheet. */
+function dashKeys() {
+  const p = PropertiesService.getScriptProperties();
+  let a = p.getProperty('ADMIN_KEY'), m = p.getProperty('MAKER_KEY');
+  if (!a) { a = newKey(); p.setProperty('ADMIN_KEY', a); }
+  if (!m) { m = newKey(); p.setProperty('MAKER_KEY', m); }
+  return { admin: a, maker: m };
+}
+function dashboardLinks() {
+  const k = dashKeys();
+  const out = { yours: DASH_URL + '#k=' + k.admin, others: DASH_URL + '#k=' + k.maker };
+  Logger.log('YOURS ' + out.yours); Logger.log('OTHERS ' + out.others);
+  return out;
+}
+function showDashboardLinks() {
+  const l = dashboardLinks();
+  const esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  const html = HtmlService.createHtmlOutput('<div style="font:14px Arial,sans-serif;color:#14213D">' +
+    '<p><b>Your dashboard</b> (sees every form, so keep it to yourself):</p><input readonly style="width:100%" onclick="this.select()" value="' + esc(l.yours) + '">' +
+    '<p><b>For others</b> (starts new forms, sees only forms started on their own phone or computer):</p><input readonly style="width:100%" onclick="this.select()" value="' + esc(l.others) + '">' +
+    '<p><a href="' + esc(l.yours) + '" target="_blank" rel="noopener">Open your dashboard</a></p></div>').setWidth(520).setHeight(300);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Dashboard links');
+}
+function resetDashboardLinks() {
+  const p = PropertiesService.getScriptProperties();
+  p.deleteProperty('ADMIN_KEY'); p.deleteProperty('MAKER_KEY');
+  showDashboardLinks();
+}
+
 function formsSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(FORMS);
@@ -91,6 +129,7 @@ function newKey() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/
 function doPost(e) {
   let body;
   try { body = JSON.parse(e && e.postData ? e.postData.contents : '{}'); } catch (x) { return reply({ ok: false }); }
+  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status')) return dash(body);
   if (!body || typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false, error: 'token' });
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -118,11 +157,18 @@ function doPost(e) {
         if (later[k] === true) data.later[i][k] = true; else delete data.later[i][k];
       });
     });
+    const sum = Array.isArray(body.summary) ? body.summary : [];
+    const oldProg = Array.isArray(data.prog) ? data.prog : [];
+    data.prog = data.people.map(function (p, i) {
+      const s = sum[i];
+      if (!s || typeof s !== 'object') return oldProg[i] || { done: 0, total: 0, later: [] };
+      return { done: Math.max(0, Math.floor(Number(s.done) || 0)), total: Math.max(0, Math.floor(Number(s.total) || 0)),
+        later: (Array.isArray(s.later) ? s.later : []).slice(0, 60).map(function (x) { return clip(x, 100); }) };
+    });
     if (JSON.stringify(data).length > CHUNK * NCHUNK - 100) return reply({ ok: false, error: 'size' });
     sh.getRange(row, DATA_COL, 1, NCHUNK).setValues([chunks(data)]);
 
     // Dashboard and readable answers, from the form's own summary.
-    const sum = Array.isArray(body.summary) ? body.summary : [];
     const now = new Date();
     const prog = data.people.map(function (p, i) { return p.name + ': ' + pages(sum[i]); }).join('\n');
     const lat = data.people.map(function (p, i) { const l = laterOf(sum[i]); return l ? p.name + ': ' + l : ''; }).filter(String).join('\n');
@@ -144,6 +190,54 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ------------------------------------------------------------ web dashboard */
+function dash(body) {
+  const k = dashKeys();
+  const key = typeof body.key === 'string' ? body.key : '';
+  const who = key && key === k.admin ? 'admin' : key && key === k.maker ? 'maker' : '';
+  if (!who) return reply({ ok: false, error: 'key' });
+  try {
+    if (body.action === 'create') {
+      const props = PropertiesService.getScriptProperties();
+      const day = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd');
+      const c = JSON.parse(props.getProperty('MADE') || '{}');
+      const count = c.day === day ? Number(c.n) || 0 : 0;
+      if (count >= MAX_NEW_PER_DAY) return reply({ ok: false, error: 'limit' });
+      let made;
+      try { made = createForm({ people: body.people, lang: body.lang }); } catch (e) { return reply({ ok: false, error: 'names' }); }
+      props.setProperty('MADE', JSON.stringify({ day: day, n: count + 1 }));
+      const sh = formsSheet();
+      const row = findRow(sh, made.link.split('#t=')[1]);
+      return reply({ ok: true, form: row ? formInfo(sh.getRange(row, 1, 1, FH.length).getValues()[0]) : null });
+    }
+    const sh = formsSheet();
+    const last = sh.getLastRow();
+    const rows = last > 1 ? sh.getRange(2, 1, last - 1, FH.length).getValues() : [];
+    if (body.action === 'list') {
+      if (who !== 'admin') return reply({ ok: false, error: 'key' });
+      return reply({ ok: true, admin: true, othersLink: DASH_URL + '#k=' + k.maker, forms: rows.filter(function (r) { return r[KEY_COL - 1]; }).map(formInfo).reverse() });
+    }
+    if (body.action === 'status') {
+      const want = (Array.isArray(body.tokens) ? body.tokens : []).slice(0, 100)
+        .filter(function (t) { return typeof t === 'string' && /^[A-Za-z0-9]{24,64}$/.test(t); });
+      const out = rows.filter(function (r) { return r[KEY_COL - 1] && want.indexOf(r[KEY_COL - 1]) >= 0; }).map(formInfo).reverse();
+      return reply({ ok: true, admin: who === 'admin', forms: out });
+    }
+    return reply({ ok: false });
+  } catch (err) {
+    return reply({ ok: false });
+  }
+}
+function formInfo(r) {
+  let d = {};
+  try { d = JSON.parse(r.slice(DATA_COL - 1, DATA_COL - 1 + NCHUNK).map(function (v) { v = String(v || ''); return v.indexOf('D:') === 0 ? v.slice(2) : ''; }).join('')); } catch (e) {}
+  const people = Array.isArray(d.people) ? d.people : [];
+  const prog = Array.isArray(d.prog) ? d.prog : [];
+  const iso = function (v) { return v instanceof Date ? v.toISOString() : ''; };
+  return { n: r[0], created: iso(r[1]), saved: iso(r[5]), lang: LANGS[d.lang] || 'English only', token: r[KEY_COL - 1], link: FORM_URL + '#t=' + r[KEY_COL - 1],
+    people: people.map(function (p, i) { const g = prog[i] || {}; return { name: String(p.name || ''), role: String(p.role || ''), done: Number(g.done) || 0, total: Number(g.total) || 0, later: Array.isArray(g.later) ? g.later : [] }; }) };
 }
 
 // Opening the address in a browser shows nothing from the Sheet.

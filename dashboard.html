@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>DS-160 Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,600&display=swap">
+<style>
+:root {
+  --bg: #F3F5F9; --card: #FFFFFF; --ink: #14213D; --muted: #55607A; --line: #CDD4E2;
+  --accent: #1D3A6E; --accent-ink: #FFFFFF; --gold: #A9822A; --soft: #E7ECF6;
+  --warn: #8A5A00; --warn-bg: #FFF4DC; --ok: #1F6B45; --okbg: #E2F2E9; --bad: #A12D2D;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-head: "Literata", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1524; --card: #182036; --ink: #EAEEF7; --muted: #A6B0C7; --line: #33405E;
+    --accent: #8FB1F0; --accent-ink: #0F1524; --gold: #D9B45E; --soft: #1F2A45;
+    --warn: #F2C266; --warn-bg: #3A2E14; --ok: #7FD1A4; --okbg: #173A2A; --bad: #F09090; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1524; --card: #182036; --ink: #EAEEF7; --muted: #A6B0C7; --line: #33405E;
+  --accent: #8FB1F0; --accent-ink: #0F1524; --gold: #D9B45E; --soft: #1F2A45;
+  --warn: #F2C266; --warn-bg: #3A2E14; --ok: #7FD1A4; --okbg: #173A2A; --bad: #F09090; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+[hidden] { display: none !important; }
+main { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 30px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
+p { margin: 0; }
+.kicker { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.lead, .muted { color: var(--muted); }
+.small { font-size: 15px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.row { display: grid; grid-template-columns: 1fr 190px; gap: 10px; }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr; gap: 6px; } .row + .row { padding-top: 8px; border-top: 1px dashed var(--line); } }
+label.f { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 15px; }
+input[type=text], select { font: inherit; font-size: 17px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; }
+input[type=text]:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+button, a.btn { font: inherit; font-weight: 700; font-size: 16px; border-radius: 10px; padding: 10px 16px; min-height: 46px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button.ghost, a.btn.ghost { background: transparent; color: var(--accent); }
+button:disabled { opacity: .6; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+.err { color: var(--bad); font-weight: 700; font-size: 15px; min-height: 1em; }
+.okbox { background: var(--okbg); border: 1px solid var(--ok); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.okbox h3 { color: var(--ok); }
+.linkbox { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; word-break: break-all; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.listhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.forms { display: flex; flex-direction: column; gap: 12px; }
+.fcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.fhead { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.person .nm { font-weight: 700; overflow-wrap: anywhere; }
+.person .ct { font-size: 15px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.person .ct.done { color: var(--ok); font-weight: 700; }
+.bar { grid-column: 1 / -1; height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--gold); }
+.bar.done > i { background: var(--ok); }
+.later { grid-column: 1 / -1; font-size: 14px; color: var(--warn); }
+.empty { text-align: center; padding: 26px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+.note { font-size: 15px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; }
+details.share summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+details.share[open] { display: flex; flex-direction: column; gap: 10px; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+</style>
+</head>
+<body>
+<main><div class="wrap" id="app"></div></main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(function () {
+"use strict";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxOR2XcpptiNgBvo75PE3qG91DYDdcAI1b09Z1FLPXQKgzmDC4kLrleITAXdi6Ewqlp/exec";
+const KEY = (String(location.hash).match(/[#&]k=([A-Za-z0-9]{24,64})(?=&|$)/) || [])[1] || "";
+const MINE = "ds160-dash-mine-" + KEY.slice(0, 8);
+const ROLES = ["Mother", "Father", "Self", "Husband or wife", "Other"];
+const LANGS = [["", "English only"], ["hi", "Hindi"], ["pa", "Punjabi"], ["bn", "Bengali"], ["mr", "Marathi"], ["gu", "Gujarati"], ["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"]];
+const app = document.getElementById("app");
+let admin = null, forms = [], othersLink = "", loadErr = "", busy = false, made = null, draft = null;
+function readDraft() {
+  const n0 = document.getElementById("n0"); if (!n0) return draft;
+  return { names: [0, 1, 2].map((i) => document.getElementById("n" + i).value), roles: [0, 1, 2].map((i) => document.getElementById("r" + i).value), lang: document.getElementById("lang").value };
+}
+
+function el(tag, attrs, kids) {
+  const n = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (v == null || v === false) return;
+    if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  });
+  (kids || []).forEach((c) => c != null && n.append(c));
+  return n;
+}
+function mine() { try { const a = JSON.parse(localStorage.getItem(MINE) || "[]"); return Array.isArray(a) ? a.filter((t) => typeof t === "string") : []; } catch (e) { return []; } }
+function addMine(t) { try { const a = mine(); if (a.indexOf(t) < 0) a.push(t); localStorage.setItem(MINE, JSON.stringify(a.slice(-100))); } catch (e) {} }
+function post(body) {
+  return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key: KEY }, body)) })
+    .then((r) => r.json());
+}
+function toast(t) { const n = document.getElementById("toast"); n.textContent = t; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { n.hidden = true; }, 1800); }
+function copy(text) {
+  const done = () => toast("Link copied");
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const t = el("textarea", {}); t.value = text; document.body.append(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Press and hold the link to copy it"); } t.remove(); }
+}
+function when(iso) {
+  if (!iso) return "";
+  const d = new Date(iso); if (isNaN(d)) return "";
+  const s = (Date.now() - d) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + " min ago";
+  if (s < 86400) return Math.floor(s / 3600) + " h ago";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+function names(f) { return f.people.map((p) => p.name).join(" and ") || ("Form " + f.n); }
+function waLink(f) {
+  const msg = "Please fill in your US visa (DS-160) details here. It saves by itself, so you can stop and come back with the same link: " + f.link;
+  return "https://wa.me/?text=" + encodeURIComponent(msg);
+}
+
+function load() {
+  if (!KEY || !ENDPOINT) { render(); return; }
+  const tokens = mine();
+  post({ action: "list" }).then((j) => {
+    if (j && j.ok) return j;
+    if (j && j.error === "key") return post({ action: "status", tokens });
+    throw new Error("load");
+  }).then((j) => {
+    if (!j || !j.ok) { admin = false; loadErr = j && j.error === "key" ? "badkey" : "net"; forms = []; render(); return; }
+    admin = !!j.admin; forms = j.forms || []; othersLink = j.othersLink || ""; loadErr = ""; render();
+  }).catch(() => { loadErr = "net"; if (admin === null) admin = false; render(); });
+}
+
+function newFormCard() {
+  const dr = draft;
+  const rows = [0, 1, 2].map((i) => {
+    const name = el("input", { type: "text", id: "n" + i, maxlength: "60", autocomplete: "off", placeholder: i === 0 ? "Full name" : "Full name (leave empty if none)" });
+    const role = el("select", { id: "r" + i, "aria-label": "Role for person " + (i + 1) }, ROLES.map((r, j) => el("option", { value: r, text: r, selected: (i === 0 && j === 0) || (i === 1 && j === 1) || (i === 2 && j === 4) })));
+    if (dr) { name.value = dr.names[i] || ""; role.value = dr.roles[i] || role.value; }
+    return el("div", { class: "row" }, [
+      el("label", { class: "f", for: "n" + i }, ["Person " + (i + 1), name]),
+      el("label", { class: "f", for: "r" + i }, ["Who they are", role])
+    ]);
+  });
+  const lang = el("select", { id: "lang" }, LANGS.map(([v, t]) => el("option", { value: v, text: t, selected: v === "hi" })));
+  if (dr) lang.value = dr.lang;
+  const err = el("p", { class: "err", id: "err", role: "alert" });
+  const go = el("button", { type: "button", id: "go", text: "Create form", onclick: create, disabled: busy });
+  const card = el("section", { class: "card", "aria-labelledby": "newh" }, [
+    el("h2", { id: "newh", text: "Start a new form" }),
+    el("p", { class: "muted small", text: "Up to three people in one form, for example both parents. They'll only see their own questions." }),
+    ...rows,
+    el("label", { class: "f", for: "lang" }, ["Language shown under the English", lang]),
+    err,
+    el("div", { class: "btns" }, [go])
+  ]);
+  if (made) {
+    card.append(el("div", { class: "okbox", id: "made" }, [
+      el("h3", { text: "Form " + made.n + " is ready for " + names(made) }),
+      el("p", { class: "small", text: "Send this link to them. Anyone with it can open and change this form, so share it only with them." }),
+      el("div", { class: "linkbox", text: made.link }),
+      el("div", { class: "btns" }, [
+        el("button", { type: "button", text: "Copy link", onclick: () => copy(made.link) }),
+        el("a", { class: "btn ghost", href: waLink(made), target: "_blank", rel: "noopener", text: "Send on WhatsApp" }),
+        el("a", { class: "btn ghost", href: made.link, target: "_blank", rel: "noopener", text: "Open form" })
+      ])
+    ]));
+  }
+  return card;
+}
+
+function create() {
+  const people = [0, 1, 2].map((i) => ({ name: document.getElementById("n" + i).value.trim(), role: document.getElementById("r" + i).value })).filter((p) => p.name);
+  const err = document.getElementById("err");
+  if (!people.length) { err.textContent = "Type at least one name."; document.getElementById("n0").focus(); return; }
+  busy = true; err.textContent = "Creating..."; document.getElementById("go").disabled = true;
+  post({ action: "create", people, lang: document.getElementById("lang").value }).then((j) => {
+    busy = false;
+    if (!j || !j.ok || !j.form) {
+      err.textContent = j && j.error === "limit" ? "Too many new forms today. Try again tomorrow." : j && j.error === "key" ? "This dashboard link no longer works. Ask for a new one." : "Couldn't create the form. Try again.";
+      document.getElementById("go").disabled = false; return;
+    }
+    made = j.form; addMine(made.token); [0, 1, 2].forEach((i) => { document.getElementById("n" + i).value = ""; });
+    forms = [made].concat(forms.filter((f) => f.token !== made.token));
+    render();
+    const m = document.getElementById("made"); if (m && m.scrollIntoView) m.scrollIntoView({ behavior: "smooth", block: "center" });
+  }).catch(() => { busy = false; err.textContent = "No internet connection. Try again."; document.getElementById("go").disabled = false; });
+}
+
+function formCard(f) {
+  const people = f.people.map((p) => {
+    const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
+    const complete = p.total > 0 && p.done >= p.total;
+    return el("div", { class: "person" }, [
+      el("span", { class: "nm", text: p.name }),
+      el("span", { class: "ct" + (complete ? " done" : ""), text: p.total ? (complete ? "All " + p.total + " pages done" : p.done + " of " + p.total + " pages") : "Not started" }),
+      el("div", { class: "bar" + (complete ? " done" : ""), role: "progressbar", "aria-label": p.name + " progress", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) }, [el("i", { style: "width:" + pct + "%" })]),
+      p.later && p.later.length ? el("p", { class: "later", text: "To fill later: " + p.later.join(", ") }) : null
+    ]);
+  });
+  const meta = [f.saved ? "Last saved " + when(f.saved) : "No answers yet", f.lang].filter(Boolean).join(" · ");
+  return el("article", { class: "fcard" }, [
+    el("div", { class: "fhead" }, [el("h3", { text: "Form " + f.n }), el("span", { class: "muted small", text: meta })]),
+    ...people,
+    el("div", { class: "btns" }, [
+      el("button", { type: "button", text: "Copy link", onclick: () => copy(f.link) }),
+      el("a", { class: "btn ghost", href: waLink(f), target: "_blank", rel: "noopener", text: "WhatsApp" }),
+      el("a", { class: "btn ghost", href: f.link, target: "_blank", rel: "noopener", text: "Open" })
+    ])
+  ]);
+}
+
+function render() {
+  draft = readDraft();
+  app.replaceChildren();
+  app.append(el("header", {}, [el("p", { class: "kicker", text: "US visitor visa" }), el("h1", { text: "DS-160 forms" })]));
+  if (!KEY || !ENDPOINT || loadErr === "badkey") {
+    app.append(el("section", { class: "card" }, [
+      el("h2", { text: "This link doesn't work" }),
+      el("p", { class: "lead", text: "Open the dashboard with the private link you were given. If it stopped working, ask for a new one." })
+    ]));
+    return;
+  }
+  if (admin === null) { app.append(el("p", { class: "lead", text: "Loading your forms..." })); return; }
+  app.append(el("p", { class: "lead", text: admin ? "Start a form, send its link, and see how far everyone has got. Each form saves by itself as people type." : "Start a form and send its link. Forms you start here are listed below on this phone or computer." }));
+  app.append(newFormCard());
+  const head = el("div", { class: "listhead" }, [
+    el("h2", { text: admin ? "All forms" : "Forms you started here" }),
+    el("button", { type: "button", class: "ghost", text: "Refresh", onclick: load })
+  ]);
+  app.append(head);
+  if (loadErr === "net") app.append(el("p", { class: "err", text: "Couldn't load the latest progress. Check the internet and tap Refresh." }));
+  const list = el("div", { class: "forms" });
+  if (!forms.length) list.append(el("p", { class: "empty", text: admin ? "No forms yet. Start one above." : "Nothing here yet. Forms you start on this device show up here." }));
+  forms.forEach((f) => list.append(formCard(f)));
+  app.append(list);
+  if (admin) {
+    app.append(el("p", { class: "note", text: "This page shows every form and its link, so keep this dashboard link to yourself. Anyone with a form's link can open and change that form." }));
+    if (othersLink) app.append(el("details", { class: "card share" }, [
+      el("summary", { text: "Let someone else start forms" }),
+      el("p", { class: "small muted", text: "This link lets them start new forms. They'll only see forms they start on their own phone or computer, never yours. Their forms also show up here." }),
+      el("div", { class: "linkbox", text: othersLink }),
+      el("div", { class: "btns" }, [el("button", { type: "button", text: "Copy link for others", onclick: () => copy(othersLink) })])
+    ]));
+  }
+}
+
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && admin !== null && !busy) load(); });
+render(); load();
+})();
+</script>
+</body>
+</html>
