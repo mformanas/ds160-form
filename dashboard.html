@@ -118,6 +118,7 @@ main { max-width: 820px; margin: 0 auto; padding: var(--s-8) max(var(--s-4), env
 .later { grid-column: 2 / -1; font-size: var(--t-xs); color: var(--warn); margin-top: 2px; }
 .factions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .factions .grow { flex: 1; }
+.factions .qbtns { display: flex; gap: var(--s-1); margin-left: auto; }
 .locked { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
 .locked .who { flex: 1; min-width: 180px; color: var(--ink-2); }
 .locked .who b { color: var(--ink); }
@@ -539,9 +540,11 @@ function formCard(f) {
       el("a", { class: "btn btn-secondary", href: f.link, target: "_blank", rel: "noopener" }, [icon("open"), el("span", { text: "Open" })]),
       el("a", { class: "btn btn-secondary dl", href: f.link + "&v=export", target: "_blank", rel: "noopener", "aria-label": "Download Form " + f.n + " answers" }, [icon("download"), el("span", { text: "Download" })]),
       el("span", { class: "grow" }),
-      btn("btn-quiet ren", "Rename", () => openModal({ step: "rename", form: f }, "rtitle"), { "aria-label": "Rename Form " + f.n, icon: "edit" }),
-      admin ? null : btn("btn-quiet relock", "Lock", () => relock(f), { "aria-label": "Lock Form " + f.n + " on this device", icon: "lock" }),
-      btn("btn-quiet danger del", "Delete", () => openModal({ step: "delete", form: f }), { "aria-label": "Delete Form " + f.n, icon: "trash" })
+      el("div", { class: "qbtns" }, [
+        btn("btn-quiet ren", "Rename", () => openModal({ step: "rename", form: f }, "rtitle"), { "aria-label": "Rename Form " + f.n, icon: "edit" }),
+        admin ? null : btn("btn-quiet relock", "Lock", () => relock(f), { "aria-label": "Lock Form " + f.n + " on this device", icon: "lock" }),
+        btn("btn-quiet danger del", "Delete", () => openModal({ step: "delete", form: f }), { "aria-label": "Delete Form " + f.n, icon: "trash" })
+      ])
     ])
   ]);
 }
