@@ -207,6 +207,7 @@ const ICONS = {
   unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/>',
   chat: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
@@ -508,6 +509,7 @@ function formCard(f) {
       btn("btn-primary", "Copy link", () => copy(f.link), { icon: "copy" }),
       el("a", { class: "btn btn-secondary", href: waLink(f), target: "_blank", rel: "noopener" }, [icon("chat"), el("span", { text: "WhatsApp" })]),
       el("a", { class: "btn btn-secondary", href: f.link, target: "_blank", rel: "noopener" }, [icon("open"), el("span", { text: "Open" })]),
+      el("a", { class: "btn btn-secondary dl", href: f.link + "&v=export", target: "_blank", rel: "noopener", "aria-label": "Download Form " + f.n + " answers" }, [icon("download"), el("span", { text: "Download" })]),
       el("span", { class: "grow" }),
       admin ? null : btn("btn-quiet relock", "Lock", () => relock(f), { "aria-label": "Lock Form " + f.n + " on this device", icon: "lock" }),
       btn("btn-quiet danger del", "Delete", () => openModal({ step: "delete", form: f }), { "aria-label": "Delete Form " + f.n, icon: "trash" })
