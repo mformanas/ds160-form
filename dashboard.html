@@ -479,7 +479,7 @@ function formCard(f) {
       ]),
       el("div", { class: "locked" }, [
         el("p", { class: "who" }, [el("b", { text: who })]),
-        f.hasPin ? btn("btn-secondary unl", "Enter PIN", () => openModal({ step: "unlock", form: f }, "upin"), { icon: "unlock" }) : el("span", { class: "fmeta", text: "Only the owner can open this one" })
+        f.hasPin ? btn("btn-secondary unl", "Enter PIN", () => openModal({ step: "unlock", form: f }, "upin"), { icon: "unlock" }) : el("span", { class: "fmeta", text: "Made without a PIN. Its link is in the sheet." })
       ])
     ]);
   }

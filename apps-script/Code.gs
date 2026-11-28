@@ -5,15 +5,12 @@
  * - The Forms tab is the dashboard: one row per form, with its link and progress.
  * - The Answers tab has each person's answers as plain text, updated as they type.
  *
- * - The web dashboard (dashboard.html) needs one of two private links, shown by DS-160 > Dashboard links:
- *   your link sees every form and starts new ones; the link for others starts new forms and sees only
- *   the forms started on that same phone or computer.
+ * - The web dashboard (dashboard.html) has one shared private link, shown by DS-160 > Dashboard link.
+ *   Anyone with it can start a form. Every form is listed with its number, start date and first names only;
+ *   its link and progress show only after its PIN. The people filling in the form never need the PIN.
+ *   Five wrong PINs lock that form's PIN for an hour.
  *
- * - A form started on the web dashboard has a PIN. On the link for others, every form is listed with first names
- *   only, and its link and progress show only after its PIN. The people filling in the form never need the PIN.
- *   Five wrong PINs lock that form's PIN for an hour. Your own dashboard link needs no PIN.
- *
- * - Deleting a form on your dashboard moves it to the Deleted forms tab and its link stops working.
+ * - Deleting a form on the dashboard needs its PIN. It moves to the Deleted forms tab and its link stops working.
  *   To bring one back, move its row back to the Forms tab.
  *
  * Deploy > Manage deployments > Web app, Execute as: Me, Who has access: Anyone.
@@ -37,9 +34,9 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('DS-160')
     .addItem('Start a new form', 'showNewForm')
     .addItem('Open the dashboard', 'openDashboard')
-    .addItem('Dashboard links', 'showDashboardLinks')
+    .addItem('Dashboard link', 'showDashboardLinks')
     .addSeparator()
-    .addItem('Make new dashboard links (old ones stop working)', 'resetDashboardLinks')
+    .addItem('Make a new dashboard link (the old one stops working)', 'resetDashboardLinks')
     .addToUi();
 }
 function setup() { formsSheet(); answersSheet(); openDashboard(); }
@@ -48,7 +45,7 @@ function showNewForm() {
   const html = HtmlService.createHtmlOutput(DIALOG).setWidth(480).setHeight(600);
   SpreadsheetApp.getUi().showModalDialog(html, 'Start a new DS-160 form');
 }
-/* Two private dashboard keys, kept in this script's properties, never in the Sheet. */
+/* The dashboard key, kept in this script's properties, never in the Sheet. Only the shared key (MAKER_KEY) opens the dashboard. */
 function dashKeys() {
   const p = PropertiesService.getScriptProperties();
   let a = p.getProperty('ADMIN_KEY'), m = p.getProperty('MAKER_KEY');
@@ -58,18 +55,17 @@ function dashKeys() {
 }
 function dashboardLinks() {
   const k = dashKeys();
-  const out = { yours: DASH_URL + '#k=' + k.admin, others: DASH_URL + '#k=' + k.maker };
-  Logger.log('YOURS ' + out.yours); Logger.log('OTHERS ' + out.others);
+  const out = { shared: DASH_URL + '#k=' + k.maker };
+  Logger.log('DASHBOARD ' + out.shared);
   return out;
 }
 function showDashboardLinks() {
   const l = dashboardLinks();
   const esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   const html = HtmlService.createHtmlOutput('<div style="font:14px Arial,sans-serif;color:#14213D">' +
-    '<p><b>Your dashboard</b> (sees every form, so keep it to yourself):</p><input readonly style="width:100%" onclick="this.select()" value="' + esc(l.yours) + '">' +
-    '<p><b>For others</b> (starts new forms, sees only forms started on their own phone or computer):</p><input readonly style="width:100%" onclick="this.select()" value="' + esc(l.others) + '">' +
-    '<p><a href="' + esc(l.yours) + '" target="_blank" rel="noopener">Open your dashboard</a></p></div>').setWidth(520).setHeight(300);
-  SpreadsheetApp.getUi().showModalDialog(html, 'Dashboard links');
+    '<p><b>Dashboard link</b> (anyone with it can start a form; each form opens only with its PIN):</p><input readonly style="width:100%" onclick="this.select()" value="' + esc(l.shared) + '">' +
+    '<p><a href="' + esc(l.shared) + '" target="_blank" rel="noopener">Open the dashboard</a></p></div>').setWidth(520).setHeight(220);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Dashboard link');
 }
 function resetDashboardLinks() {
   const p = PropertiesService.getScriptProperties();
@@ -209,7 +205,7 @@ function doPost(e) {
 function dash(body) {
   const k = dashKeys();
   const key = typeof body.key === 'string' ? body.key : '';
-  const who = key && key === k.admin ? 'admin' : key && key === k.maker ? 'maker' : '';
+  const who = key && key === k.maker ? 'maker' : '';
   if (!who) return reply({ ok: false, error: 'key' });
   try {
     if (body.action === 'create') {
