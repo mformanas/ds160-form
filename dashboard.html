@@ -71,11 +71,34 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
 .note { font-size: 15px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; }
 details.share summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 details.share[open] { display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.top .newbtn { padding: 12px 20px; }
+button.danger { background: var(--bad); border-color: var(--bad); color: var(--card); }
+button.quiet { background: transparent; border-color: transparent; color: var(--muted); font-weight: 700; padding-left: 8px; padding-right: 8px; }
+button.quiet:hover { color: var(--bad); }
+.fbtns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fbtns .grow { flex: 1; }
+.overlay { position: fixed; inset: 0; background: rgba(10, 16, 30, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.modal { background: var(--card); color: var(--ink); border-radius: 16px; width: 100%; max-width: 540px; max-height: calc(100vh - 32px); overflow: auto; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.3); }
+@media (max-width: 520px) { .overlay { align-items: flex-end; padding: 0; } .modal { border-radius: 16px 16px 0 0; max-height: 92vh; padding-bottom: max(22px, env(safe-area-inset-bottom, 0px)); } }
+.modal h2:focus { outline: none; }
+.stepno { font-size: 13px; font-weight: 700; color: var(--gold); letter-spacing: .05em; text-transform: uppercase; }
+.choices { display: flex; flex-direction: column; gap: 10px; }
+button.choice { justify-content: flex-start; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 14px 16px; min-height: 56px; flex-direction: column; align-items: flex-start; gap: 2px; }
+button.choice:hover { border-color: var(--accent); background: var(--soft); }
+button.choice small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.prow { display: grid; grid-template-columns: 1fr 170px auto; gap: 10px; align-items: end; }
+@media (max-width: 520px) { .prow { grid-template-columns: 1fr auto; } .prow .rl { grid-column: 1 / 2; grid-row: 2; } .prow + .prow { padding-top: 10px; border-top: 1px dashed var(--line); } }
+.prow .x { min-height: 48px; }
+.mbtns { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+.mbtns .right { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.hint { font-size: 14px; color: var(--muted); font-weight: 400; }
 .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 15px; }
 </style>
 </head>
 <body>
 <main><div class="wrap" id="app"></div></main>
+<div id="modal"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 (function () {
@@ -85,12 +108,17 @@ const KEY = (String(location.hash).match(/[#&]k=([A-Za-z0-9]{24,64})(?=&|$)/) ||
 const MINE = "ds160-dash-mine-" + KEY.slice(0, 8);
 const ROLES = ["Mother", "Father", "Self", "Husband or wife", "Other"];
 const LANGS = [["", "English only"], ["hi", "Hindi"], ["pa", "Punjabi"], ["bn", "Bengali"], ["mr", "Marathi"], ["gu", "Gujarati"], ["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"]];
+const WHO = [
+  { id: "parents", label: "My mother and father", sub: "One form for both, with a switch between their names", roles: ["Mother", "Father"] },
+  { id: "mother", label: "My mother", roles: ["Mother"] },
+  { id: "father", label: "My father", roles: ["Father"] },
+  { id: "me", label: "Me", roles: ["Self"] },
+  { id: "other", label: "Someone else", sub: "Up to three people in one form", roles: ["Other"] }
+];
 const app = document.getElementById("app");
-let admin = null, forms = [], othersLink = "", loadErr = "", busy = false, made = null, draft = null;
-function readDraft() {
-  const n0 = document.getElementById("n0"); if (!n0) return draft;
-  return { names: [0, 1, 2].map((i) => document.getElementById("n" + i).value), roles: [0, 1, 2].map((i) => document.getElementById("r" + i).value), lang: document.getElementById("lang").value };
-}
+const modalRoot = document.getElementById("modal");
+let admin = null, forms = [], othersLink = "", loadErr = "", busy = false;
+let modal = null, opener = null;
 
 function el(tag, attrs, kids) {
   const n = document.createElement(tag);
@@ -105,11 +133,12 @@ function el(tag, attrs, kids) {
 }
 function mine() { try { const a = JSON.parse(localStorage.getItem(MINE) || "[]"); return Array.isArray(a) ? a.filter((t) => typeof t === "string") : []; } catch (e) { return []; } }
 function addMine(t) { try { const a = mine(); if (a.indexOf(t) < 0) a.push(t); localStorage.setItem(MINE, JSON.stringify(a.slice(-100))); } catch (e) {} }
+function dropMine(t) { try { localStorage.setItem(MINE, JSON.stringify(mine().filter((x) => x !== t))); } catch (e) {} }
 function post(body) {
   return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key: KEY }, body)) })
     .then((r) => r.json());
 }
-function toast(t) { const n = document.getElementById("toast"); n.textContent = t; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { n.hidden = true; }, 1800); }
+function toast(t) { const n = document.getElementById("toast"); n.textContent = t; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { n.hidden = true; }, 2200); }
 function copy(text) {
   const done = () => toast("Link copied");
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
@@ -144,62 +173,147 @@ function load() {
   }).catch(() => { loadErr = "net"; if (admin === null) admin = false; render(); });
 }
 
-function newFormCard() {
-  const dr = draft;
-  const rows = [0, 1, 2].map((i) => {
-    const name = el("input", { type: "text", id: "n" + i, maxlength: "60", autocomplete: "off", placeholder: i === 0 ? "Full name" : "Full name (leave empty if none)" });
-    const role = el("select", { id: "r" + i, "aria-label": "Role for person " + (i + 1) }, ROLES.map((r, j) => el("option", { value: r, text: r, selected: (i === 0 && j === 0) || (i === 1 && j === 1) || (i === 2 && j === 4) })));
-    if (dr) { name.value = dr.names[i] || ""; role.value = dr.roles[i] || role.value; }
-    return el("div", { class: "row" }, [
-      el("label", { class: "f", for: "n" + i }, ["Person " + (i + 1), name]),
-      el("label", { class: "f", for: "r" + i }, ["Who they are", role])
-    ]);
-  });
-  const lang = el("select", { id: "lang" }, LANGS.map(([v, t]) => el("option", { value: v, text: t, selected: v === "hi" })));
-  if (dr) lang.value = dr.lang;
-  const err = el("p", { class: "err", id: "err", role: "alert" });
-  const go = el("button", { type: "button", id: "go", text: "Create form", onclick: create, disabled: busy });
-  const card = el("section", { class: "card", "aria-labelledby": "newh" }, [
-    el("h2", { id: "newh", text: "Start a new form" }),
-    el("p", { class: "muted small", text: "Up to three people in one form, for example both parents. They'll only see their own questions." }),
-    ...rows,
-    el("label", { class: "f", for: "lang" }, ["Language shown under the English", lang]),
-    err,
-    el("div", { class: "btns" }, [go])
-  ]);
-  if (made) {
-    card.append(el("div", { class: "okbox", id: "made" }, [
-      el("h3", { text: "Form " + made.n + " is ready for " + names(made) }),
-      el("p", { class: "small", text: "Send this link to them. Anyone with it can open and change this form, so share it only with them." }),
-      el("div", { class: "linkbox", text: made.link }),
-      el("div", { class: "btns" }, [
-        el("button", { type: "button", text: "Copy link", onclick: () => copy(made.link) }),
-        el("a", { class: "btn ghost", href: waLink(made), target: "_blank", rel: "noopener", text: "Send on WhatsApp" }),
-        el("a", { class: "btn ghost", href: made.link, target: "_blank", rel: "noopener", text: "Open form" })
-      ])
-    ]));
-  }
-  return card;
+/* ------------------------------------------------------------ pop-up: new form and delete */
+function openModal(m) { opener = document.activeElement; modal = m; renderModal(); }
+function closeModal() {
+  if (busy) return;
+  modal = null; modalRoot.replaceChildren(); document.body.style.overflow = "";
+  const back = opener && opener !== document.body && document.contains(opener) ? opener : document.getElementById("newbtn");
+  if (back && back.focus) back.focus();
 }
+function readPeople() {
+  if (!modal || modal.step !== "details") return;
+  modal.people = modal.people.map((p, i) => {
+    const n = document.getElementById("pn" + i), r = document.getElementById("pr" + i);
+    return { name: n ? n.value : p.name, role: r ? r.value : p.role };
+  });
+  const l = document.getElementById("plang"); if (l) modal.lang = l.value;
+}
+function renderModal(focusId) {
+  modalRoot.replaceChildren();
+  if (!modal) return;
+  document.body.style.overflow = "hidden";
+  const box = el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "mh" });
+  const ov = el("div", { class: "overlay", onclick: (e) => { if (e.target === ov) closeModal(); } }, [box]);
+  const m = modal;
+  if (m.step === "who") {
+    box.append(
+      el("p", { class: "stepno", text: "New form · Step 1 of 2" }),
+      el("h2", { id: "mh", tabindex: "-1", text: "Who is this form for?" }),
+      el("div", { class: "choices" }, WHO.map((w) => el("button", { type: "button", class: "choice", "data-who": w.id, onclick: () => {
+        modal = { step: "details", who: w.id, people: w.roles.map((r) => ({ name: "", role: r })), lang: m.lang != null ? m.lang : "hi" };
+        renderModal("pn0");
+      } }, [el("span", { text: w.label }), w.sub ? el("small", { text: w.sub }) : null]))),
+      el("div", { class: "mbtns" }, [el("button", { type: "button", class: "ghost", text: "Cancel", onclick: closeModal })])
+    );
+  } else if (m.step === "details") {
+    const rows = m.people.map((p, i) => {
+      const label = p.role === "Mother" ? "Mother's full name" : p.role === "Father" ? "Father's full name" : p.role === "Self" ? "Your full name" : "Full name";
+      const name = el("input", { type: "text", id: "pn" + i, maxlength: "60", autocomplete: "off", placeholder: "As in the passport" });
+      name.value = p.name;
+      const role = el("select", { id: "pr" + i, "aria-label": "Who person " + (i + 1) + " is" }, ROLES.map((r) => el("option", { value: r, text: r === "Self" ? "Me" : r })));
+      role.value = p.role;
+      return el("div", { class: "prow" }, [
+        el("label", { class: "f", for: "pn" + i }, [label, name]),
+        el("label", { class: "f rl", for: "pr" + i }, ["Who they are", role]),
+        m.people.length > 1 ? el("button", { type: "button", class: "quiet x", "aria-label": "Remove person " + (i + 1), text: "Remove", onclick: () => { readPeople(); modal.people.splice(i, 1); renderModal("pn0"); } }) : el("span", {})
+      ]);
+    });
+    const lang = el("select", { id: "plang" }, LANGS.map(([v, t]) => el("option", { value: v, text: t })));
+    lang.value = m.lang;
+    box.append(
+      el("p", { class: "stepno", text: "New form · Step 2 of 2" }),
+      el("h2", { id: "mh", tabindex: "-1", text: m.people.length > 1 ? "Their names and language" : "Name and language" }),
+      el("p", { class: "muted small", text: "Each person only sees their own questions. Answers are saved in English." }),
+      ...rows,
+      m.people.length < 3 ? el("div", {}, [el("button", { type: "button", class: "ghost", id: "addp", text: "Add another person", onclick: () => { readPeople(); modal.people.push({ name: "", role: "Other" }); renderModal("pn" + (modal.people.length - 1)); } })]) : null,
+      el("label", { class: "f", for: "plang" }, ["Language shown under the English", el("span", { class: "hint", text: "Each question shows this language below the English." }), lang]),
+      el("p", { class: "err", id: "merr", role: "alert" }),
+      el("div", { class: "mbtns" }, [
+        el("button", { type: "button", class: "ghost", text: "Back", onclick: () => { readPeople(); modal = { step: "who", lang: modal.lang }; renderModal(); } }),
+        el("div", { class: "right" }, [el("button", { type: "button", id: "mgo", text: "Create form", onclick: create })])
+      ])
+    );
+  } else if (m.step === "done") {
+    const f = m.form;
+    box.append(
+      el("h2", { id: "mh", tabindex: "-1", text: "Form " + f.n + " is ready" }),
+      el("p", { text: "Send this link to " + names(f) + ". It saves by itself, so they can stop and come back to it." }),
+      el("div", { class: "linkbox", text: f.link }),
+      el("div", { class: "btns" }, [
+        el("button", { type: "button", text: "Copy link", onclick: () => copy(f.link) }),
+        el("a", { class: "btn ghost", href: waLink(f), target: "_blank", rel: "noopener", text: "Send on WhatsApp" }),
+        el("a", { class: "btn ghost", href: f.link, target: "_blank", rel: "noopener", text: "Open form" })
+      ]),
+      el("p", { class: "muted small", text: "Anyone with this link can open and change this form, so share it only with them." }),
+      el("div", { class: "mbtns" }, [el("div", { class: "right" }, [el("button", { type: "button", class: "ghost", id: "mdone", text: "Done", onclick: closeModal })])])
+    );
+  } else if (m.step === "delete") {
+    const f = m.form;
+    box.append(
+      el("h2", { id: "mh", tabindex: "-1", text: admin ? "Delete Form " + f.n + "?" : "Remove Form " + f.n + " from this list?" }),
+      el("p", { text: admin
+        ? names(f) + "'s form will leave this list and its link will stop working, so they can't open it any more."
+        : "It only leaves this list on this phone or computer. The form isn't deleted, and its link still works." }),
+      admin ? el("p", { class: "muted small", text: "If you change your mind, it's in the Deleted forms tab of your sheet. Move its row back to the Forms tab to bring it back." }) : null,
+      el("p", { class: "err", id: "merr", role: "alert" }),
+      el("div", { class: "mbtns" }, [el("div", { class: "right" }, [
+        el("button", { type: "button", class: "ghost", text: "Cancel", onclick: closeModal }),
+        el("button", { type: "button", class: "danger", id: "mdel", text: admin ? "Delete form" : "Remove", onclick: () => remove(f) })
+      ])])
+    );
+  }
+  modalRoot.append(ov);
+  const f = (focusId && document.getElementById(focusId)) || document.getElementById("mh");
+  if (f) f.focus();
+}
+modalRoot.addEventListener("keydown", (e) => {
+  if (!modal) return;
+  if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+  if (e.key !== "Tab") return;
+  const items = [...modalRoot.querySelectorAll("button:not([disabled]), a[href], input, select")];
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && (document.activeElement === first || document.activeElement.id === "mh")) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 function create() {
-  const people = [0, 1, 2].map((i) => ({ name: document.getElementById("n" + i).value.trim(), role: document.getElementById("r" + i).value })).filter((p) => p.name);
-  const err = document.getElementById("err");
-  if (!people.length) { err.textContent = "Type at least one name."; document.getElementById("n0").focus(); return; }
-  busy = true; err.textContent = "Creating..."; document.getElementById("go").disabled = true;
-  post({ action: "create", people, lang: document.getElementById("lang").value }).then((j) => {
+  readPeople();
+  const people = modal.people.map((p) => ({ name: p.name.trim(), role: p.role })).filter((p) => p.name);
+  const err = document.getElementById("merr");
+  if (!people.length) { err.textContent = "Type at least one name."; document.getElementById("pn0").focus(); return; }
+  const empty = modal.people.findIndex((p) => !p.name.trim());
+  if (empty >= 0) { err.textContent = "Type a name for each person, or tap Remove next to the empty one."; document.getElementById("pn" + empty).focus(); return; }
+  busy = true; err.textContent = "Creating..."; document.getElementById("mgo").disabled = true;
+  post({ action: "create", people, lang: modal.lang }).then((j) => {
     busy = false;
     if (!j || !j.ok || !j.form) {
       err.textContent = j && j.error === "limit" ? "Too many new forms today. Try again tomorrow." : j && j.error === "key" ? "This dashboard link no longer works. Ask for a new one." : "Couldn't create the form. Try again.";
-      document.getElementById("go").disabled = false; return;
+      document.getElementById("mgo").disabled = false; return;
     }
-    made = j.form; addMine(made.token); [0, 1, 2].forEach((i) => { document.getElementById("n" + i).value = ""; });
-    forms = [made].concat(forms.filter((f) => f.token !== made.token));
+    const f = j.form; addMine(f.token);
+    forms = [f].concat(forms.filter((x) => x.token !== f.token));
     render();
-    const m = document.getElementById("made"); if (m && m.scrollIntoView) m.scrollIntoView({ behavior: "smooth", block: "center" });
-  }).catch(() => { busy = false; err.textContent = "No internet connection. Try again."; document.getElementById("go").disabled = false; });
+    modal = { step: "done", form: f }; renderModal("mh");
+  }).catch(() => { busy = false; err.textContent = "No internet connection. Try again."; document.getElementById("mgo").disabled = false; });
+}
+function remove(f) {
+  if (!admin) {
+    dropMine(f.token); forms = forms.filter((x) => x.token !== f.token);
+    modal = null; render(); closeModal(); toast("Removed from this list"); return;
+  }
+  const err = document.getElementById("merr");
+  busy = true; err.textContent = "Deleting..."; document.getElementById("mdel").disabled = true;
+  post({ action: "delete", token: f.token }).then((j) => {
+    busy = false;
+    if (!j || !j.ok) { err.textContent = j && j.error === "key" ? "This dashboard link no longer works." : "Couldn't delete it. Try again."; document.getElementById("mdel").disabled = false; return; }
+    dropMine(f.token); forms = forms.filter((x) => x.token !== f.token);
+    render(); closeModal(); toast("Form " + f.n + " deleted");
+  }).catch(() => { busy = false; err.textContent = "No internet connection. Try again."; document.getElementById("mdel").disabled = false; });
 }
 
+/* ------------------------------------------------------------ page */
 function formCard(f) {
   const people = f.people.map((p) => {
     const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
@@ -212,21 +326,27 @@ function formCard(f) {
     ]);
   });
   const meta = [f.saved ? "Last saved " + when(f.saved) : "No answers yet", f.lang].filter(Boolean).join(" · ");
-  return el("article", { class: "fcard" }, [
+  return el("article", { class: "fcard", "data-n": String(f.n) }, [
     el("div", { class: "fhead" }, [el("h3", { text: "Form " + f.n }), el("span", { class: "muted small", text: meta })]),
     ...people,
-    el("div", { class: "btns" }, [
+    el("div", { class: "fbtns" }, [
       el("button", { type: "button", text: "Copy link", onclick: () => copy(f.link) }),
       el("a", { class: "btn ghost", href: waLink(f), target: "_blank", rel: "noopener", text: "WhatsApp" }),
-      el("a", { class: "btn ghost", href: f.link, target: "_blank", rel: "noopener", text: "Open" })
+      el("a", { class: "btn ghost", href: f.link, target: "_blank", rel: "noopener", text: "Open" }),
+      el("span", { class: "grow" }),
+      el("button", { type: "button", class: "quiet del", "aria-label": (admin ? "Delete Form " : "Remove Form ") + f.n, text: admin ? "Delete" : "Remove", onclick: () => openModal({ step: "delete", form: f }) })
     ])
   ]);
 }
 
 function render() {
-  draft = readDraft();
+  const focusN = document.activeElement && document.activeElement.closest ? (document.activeElement.closest(".fcard") || {}).dataset : null;
   app.replaceChildren();
-  app.append(el("header", {}, [el("p", { class: "kicker", text: "US visitor visa" }), el("h1", { text: "DS-160 forms" })]));
+  const ready = KEY && ENDPOINT && loadErr !== "badkey" && admin !== null;
+  app.append(el("header", { class: "top" }, [
+    el("div", {}, [el("p", { class: "kicker", text: "US visitor visa" }), el("h1", { text: "DS-160 forms" })]),
+    ready ? el("button", { type: "button", class: "newbtn", id: "newbtn", text: "New form", onclick: () => openModal({ step: "who" }) }) : null
+  ]));
   if (!KEY || !ENDPOINT || loadErr === "badkey") {
     app.append(el("section", { class: "card" }, [
       el("h2", { text: "This link doesn't work" }),
@@ -235,30 +355,33 @@ function render() {
     return;
   }
   if (admin === null) { app.append(el("p", { class: "lead", text: "Loading your forms..." })); return; }
-  app.append(el("p", { class: "lead", text: admin ? "Start a form, send its link, and see how far everyone has got. Each form saves by itself as people type." : "Start a form and send its link. Forms you start here are listed below on this phone or computer." }));
-  app.append(newFormCard());
+  app.append(el("p", { class: "lead", text: admin ? "Every form and how far each person has got. Each form saves by itself as people type." : "Start a form with New form and send its link. Forms you start here are listed below on this phone or computer." }));
   const head = el("div", { class: "listhead" }, [
-    el("h2", { text: admin ? "All forms" : "Forms you started here" }),
+    el("h2", { text: admin ? "All forms" + (forms.length ? " (" + forms.length + ")" : "") : "Forms you started here" }),
     el("button", { type: "button", class: "ghost", text: "Refresh", onclick: load })
   ]);
   app.append(head);
   if (loadErr === "net") app.append(el("p", { class: "err", text: "Couldn't load the latest progress. Check the internet and tap Refresh." }));
   const list = el("div", { class: "forms" });
-  if (!forms.length) list.append(el("p", { class: "empty", text: admin ? "No forms yet. Start one above." : "Nothing here yet. Forms you start on this device show up here." }));
+  if (!forms.length) list.append(el("div", { class: "empty" }, [
+    el("p", { text: admin ? "No forms yet." : "Nothing here yet. Forms you start on this device show up here." }),
+    el("p", { style: "margin-top:12px" }, [el("button", { type: "button", text: "Start a new form", onclick: () => openModal({ step: "who" }) })])
+  ]));
   forms.forEach((f) => list.append(formCard(f)));
   app.append(list);
   if (admin) {
     app.append(el("p", { class: "note", text: "This page shows every form and its link, so keep this dashboard link to yourself. Anyone with a form's link can open and change that form." }));
     if (othersLink) app.append(el("details", { class: "card share" }, [
       el("summary", { text: "Let someone else start forms" }),
-      el("p", { class: "small muted", text: "This link lets them start new forms. They'll only see forms they start on their own phone or computer, never yours. Their forms also show up here." }),
+      el("p", { class: "small muted", text: "This link lets them start new forms. They'll only see forms they start on their own phone or computer, never yours, and they can't delete any. Their forms also show up here." }),
       el("div", { class: "linkbox", text: othersLink }),
       el("div", { class: "btns" }, [el("button", { type: "button", text: "Copy link for others", onclick: () => copy(othersLink) })])
     ]));
   }
+  if (focusN && focusN.n) { const c = app.querySelector('.fcard[data-n="' + focusN.n + '"] .del'); if (c && !modal) c.focus(); }
 }
 
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && admin !== null && !busy) load(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && admin !== null && !busy && !modal) load(); });
 render(); load();
 })();
 </script>

@@ -9,6 +9,9 @@
  *   your link sees every form and starts new ones; the link for others starts new forms and sees only
  *   the forms started on that same phone or computer.
  *
+ * - Deleting a form on your dashboard moves it to the Deleted forms tab and its link stops working.
+ *   To bring one back, move its row back to the Forms tab.
+ *
  * Deploy > Manage deployments > Web app, Execute as: Me, Who has access: Anyone.
  * Someone with a form's link can open and change only that form. Without a link, nothing can be read or written.
  */
@@ -17,6 +20,7 @@ const DASH_URL = FORM_URL + 'dashboard.html';
 const MAX_NEW_PER_DAY = 40;
 const FORMS = 'Forms';
 const ANSWERS = 'Answers';
+const DELETED = 'Deleted forms';
 const FH = ['Form #', 'Created', 'People', 'Language', 'Link to share', 'Last saved', 'Progress', 'Pages to fill later', 'Key', 'Data', 'Data 2', 'Data 3', 'Data 4', 'Data 5'];
 const AH = ['Form #', 'Person', 'Name', 'Role', 'Last saved', 'Progress', 'Pages to fill later', 'Answers'];
 const KEY_COL = 9, DATA_COL = 10, NCHUNK = 5, CHUNK = 45000;
@@ -129,7 +133,7 @@ function newKey() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/
 function doPost(e) {
   let body;
   try { body = JSON.parse(e && e.postData ? e.postData.contents : '{}'); } catch (x) { return reply({ ok: false }); }
-  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status')) return dash(body);
+  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status' || body.action === 'delete')) return dash(body);
   if (!body || typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false, error: 'token' });
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -219,6 +223,11 @@ function dash(body) {
       if (who !== 'admin') return reply({ ok: false, error: 'key' });
       return reply({ ok: true, admin: true, othersLink: DASH_URL + '#k=' + k.maker, forms: rows.filter(function (r) { return r[KEY_COL - 1]; }).map(formInfo).reverse() });
     }
+    if (body.action === 'delete') {
+      if (who !== 'admin') return reply({ ok: false, error: 'key' });
+      if (typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false });
+      return reply(deleteForm(body.token));
+    }
     if (body.action === 'status') {
       const want = (Array.isArray(body.tokens) ? body.tokens : []).slice(0, 100)
         .filter(function (t) { return typeof t === 'string' && /^[A-Za-z0-9]{24,64}$/.test(t); });
@@ -229,6 +238,43 @@ function dash(body) {
   } catch (err) {
     return reply({ ok: false });
   }
+}
+/* Moves a form to the Deleted forms tab. Its link stops working. To bring it back, move its row back to the Forms tab. */
+function deleteForm(token) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const sh = formsSheet();
+    const row = findRow(sh, token);
+    if (!row) return { ok: true };
+    const vals = sh.getRange(row, 1, 1, FH.length).getValues()[0].map(function (v) { return typeof v === 'string' ? safe(v, 50000) : v; });
+    const del = deletedSheet();
+    del.appendRow(vals.concat([new Date()]));
+    sh.deleteRow(row);
+    const ans = answersSheet();
+    const last = ans.getLastRow();
+    if (last > 1) {
+      const ids = ans.getRange(2, 1, last - 1, 1).getValues();
+      for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === String(vals[0])) ans.deleteRow(i + 2);
+    }
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function deletedSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(DELETED);
+  if (!sh) {
+    sh = ss.insertSheet(DELETED);
+    sh.getRange(1, 1, 1, FH.length + 1).setValues([FH.concat(['Deleted on'])]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('B:B').setNumberFormat('d mmm yyyy, h:mm am/pm');
+    sh.getRange('F:F').setNumberFormat('d mmm yyyy, h:mm am/pm');
+    sh.getRange('O:O').setNumberFormat('d mmm yyyy, h:mm am/pm');
+    sh.hideColumns(KEY_COL, 1 + NCHUNK);
+  }
+  return sh;
 }
 function formInfo(r) {
   let d = {};
