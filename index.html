@@ -814,7 +814,7 @@ function flush() {
   inflight = true; setSave("saving");
   post({ action: "save", token: TOKEN, patches: d, summary: summary() }).then((j) => {
     inflight = false;
-    if (!j || !j.ok) { if (j && j.error === "token") { badToken = true; render(); return; } throw new Error("save"); }
+    if (!j || !j.ok) { if (j && j.error === "token") { badToken = true; setSave("bad"); render(); return; } throw new Error("save"); }
     d.forEach((p) => {
       for (const k in p.set) base.answers[p.app][k] = J(p.set[k]);
       for (const k in p.later) base.later[p.app][k] = J(p.later[k]);
@@ -846,7 +846,7 @@ function load() {
   clearTimeout(loadTimer); lastLoad = Date.now();
   if (!fromServer) setSave("loading");
   post({ action: "load", token: TOKEN }).then((j) => {
-    if (!j || !j.ok) { if (j && j.error === "token") { badToken = true; render(); return; } throw new Error("load"); }
+    if (!j || !j.ok) { if (j && j.error === "token") { badToken = true; setSave("bad"); render(); return; } throw new Error("load"); }
     const wasLoaded = loaded;
     merge(j.form); fromServer = true; persist();
     render(wasLoaded);
