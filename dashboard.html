@@ -209,6 +209,7 @@ const ICONS = {
   open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/>',
   chat: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -265,6 +266,8 @@ function when(iso) {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }
 function names(f) { return f.people.map((p) => p.name).join(" and ") || ("Form " + f.n); }
+/* A form's own name if it has one, otherwise its number. */
+function label(f) { return f.title ? f.title : "Form " + f.n; }
 function initials(n) { const w = String(n || "").trim().split(/\s+/).filter(Boolean); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); }
 function waLink(f) {
   const msg = "Please fill in your US visa (DS-160) details here. It saves by itself, so you can stop and come back with the same link: " + f.link;
@@ -303,6 +306,7 @@ function readPeople() {
     return { name: n ? n.value : p.name, role: r ? r.value : p.role };
   });
   const l = document.getElementById("plang"); if (l) modal.lang = l.value;
+  const t = document.getElementById("ptitle"); if (t) modal.title = t.value;
 }
 function stepper(on, total) {
   const k = [];
@@ -329,7 +333,7 @@ function renderModal(focusId) {
     box = shell(
       [stepper(1, 3), el("h2", { id: "mh", tabindex: "-1", text: "Who is this form for?" })],
       [el("div", { class: "choices" }, WHO.map((w) => el("button", { type: "button", class: "choice", "data-who": w.id, onclick: () => {
-        modal = { step: "details", who: w.id, people: w.roles.map((r) => ({ name: "", role: r })), lang: m.lang != null ? m.lang : "hi" };
+        modal = { step: "details", who: w.id, people: w.roles.map((r) => ({ name: "", role: r })), lang: m.lang != null ? m.lang : "hi", title: m.title || "" };
         renderModal("pn0");
       } }, [el("span", { class: "ci" }, [icon(w.icon)]), el("span", { class: "ct" }, [el("b", { text: w.label }), w.sub ? el("small", { text: w.sub }) : null]), el("span", { class: "chev" }, [icon("chev")])])))],
       [btn("btn-quiet", "Cancel", closeModal)]
@@ -349,10 +353,13 @@ function renderModal(focusId) {
     });
     const lang = el("select", { class: "input", id: "plang" }, LANGS.map(([v, t]) => el("option", { value: v, text: t })));
     lang.value = m.lang;
+    const title = el("input", { class: "input", type: "text", id: "ptitle", maxlength: "60", autocomplete: "off", placeholder: "For example: Mom and Dad, December trip", "aria-describedby": "ptitleh" });
+    title.value = m.title || "";
     box = shell(
-      [stepper(2, 3), el("h2", { id: "mh", tabindex: "-1", text: m.people.length > 1 ? "Their names and language" : "Name and language" }),
+      [stepper(2, 3), el("h2", { id: "mh", tabindex: "-1", text: m.people.length > 1 ? "Form name, their names and language" : "Form name, name and language" }),
         el("p", { class: "sub", text: "Each person only sees their own questions. Answers are saved in English." })],
-      rows.concat([
+      [el("label", { class: "field", for: "ptitle" }, [el("span", { class: "l", text: "Form name (optional)" }),
+        el("span", { class: "help", id: "ptitleh", text: "Shown on this dashboard, even before the PIN, so pick a name you're happy for anyone with this link to see." }), title])].concat(rows).concat([
         m.people.length < 3 ? el("div", {}, [btn("btn-secondary", "Add another person", () => { readPeople(); modal.people.push({ name: "", role: "Other" }); renderModal("pn" + (modal.people.length - 1)); }, { id: "addp", icon: "plus" })]) : null,
         el("label", { class: "field", for: "plang" }, [el("span", { class: "l", text: "Language shown under the English" }), el("span", { class: "help", text: "Every question shows this language below the English." }), lang]),
         el("p", { class: "err", id: "merr", role: "alert" })
@@ -371,7 +378,7 @@ function renderModal(focusId) {
   } else if (m.step === "done") {
     const f = m.form;
     box = shell(
-      [el("div", { class: "success" }, [icon("check")]), el("h2", { id: "mh", tabindex: "-1", text: "Form " + f.n + " is ready" }),
+      [el("div", { class: "success" }, [icon("check")]), el("h2", { id: "mh", tabindex: "-1", text: label(f) + " is ready" }),
         el("p", { class: "sub", text: "Send this link to " + names(f) + ". They don't need the PIN, and the form saves by itself as they go." })],
       [el("div", { class: "linkbox", text: f.link }),
         el("div", { class: "factions", style: "border-top:0;padding-top:0" }, [
@@ -385,15 +392,26 @@ function renderModal(focusId) {
   } else if (m.step === "unlock") {
     const f = m.form;
     box = shell(
-      [el("h2", { id: "mh", tabindex: "-1", text: "Enter the PIN for Form " + f.n }),
+      [el("h2", { id: "mh", tabindex: "-1", text: "Enter the PIN for " + label(f) }),
         el("p", { class: "sub", text: "The PIN was set by whoever started this form." })],
       [pinInput("upin", "PIN"), el("p", { class: "err", id: "merr", role: "alert" })],
       [el("div", { class: "right" }, [btn("btn-quiet", "Cancel", closeModal), btn("btn-primary", "Unlock", () => unlock(f), { id: "mgo", icon: "unlock" })])]
     );
+  } else if (m.step === "rename") {
+    const f = m.form;
+    const t = el("input", { class: "input", type: "text", id: "rtitle", maxlength: "60", autocomplete: "off", placeholder: "For example: Mom and Dad, December trip" });
+    t.value = f.title || "";
+    t.addEventListener("keydown", (e) => { if (e.key === "Enter") rename(f); });
+    box = shell(
+      [el("h2", { id: "mh", tabindex: "-1", text: "Name Form " + f.n }),
+        el("p", { class: "sub", text: "Shown on this dashboard, even before the PIN. Leave it empty to go back to \"Form " + f.n + "\"." })],
+      [el("label", { class: "field", for: "rtitle" }, [el("span", { class: "l", text: "Form name" }), t]), el("p", { class: "err", id: "merr", role: "alert" })],
+      [el("div", { class: "right" }, [btn("btn-quiet", "Cancel", closeModal), btn("btn-primary", "Save", () => rename(f), { id: "mgo" })])]
+    );
   } else if (m.step === "delete") {
     const f = m.form;
     box = shell(
-      [el("h2", { id: "mh", tabindex: "-1", text: "Delete Form " + f.n + "?" }),
+      [el("h2", { id: "mh", tabindex: "-1", text: "Delete " + label(f) + "?" }),
         el("p", { class: "sub", text: names(f) + "'s form will leave this list and its link will stop working, so they can't open it any more." })],
       [admin ? el("p", { class: "note" }, [icon("shield"), el("span", { text: "If you change your mind, it's in the Deleted forms tab of your sheet. Move its row back to the Forms tab to bring it back." })]) : pinInput("dpin", "Enter this form's PIN to delete it"),
         el("p", { class: "err", id: "merr", role: "alert" })],
@@ -431,7 +449,7 @@ function create() {
   if (a !== b) return setErr("The two PINs don't match.", "pin2");
   const people = modal.people.map((p) => ({ name: p.name.trim(), role: p.role }));
   busy = true; setErr("Creating..."); document.getElementById("mgo").disabled = true;
-  post({ action: "create", people, lang: modal.lang, pin: a }).then((j) => {
+  post({ action: "create", people, lang: modal.lang, pin: a, title: (modal.title || "").trim() }).then((j) => {
     busy = false;
     if (!j || !j.ok || !j.form) {
       setErr(j && j.error === "limit" ? "Too many new forms today. Try again tomorrow." : j && j.error === "key" ? "This dashboard link no longer works. Ask for a new one." : j && j.error === "pin" ? "Use 4 to 8 digits." : "Couldn't create the form. Try again.");
@@ -452,7 +470,7 @@ function unlock(f) {
     if (!j || !j.ok || !j.form) { setErr(pinError(j), "upin"); document.getElementById("upin").value = ""; document.getElementById("mgo").disabled = false; return; }
     addMine(j.form.token);
     forms = forms.map((x) => (x.n === f.n ? j.form : x));
-    render(); closeModal(); toast("Form " + f.n + " unlocked on this device");
+    render(); closeModal(); toast(label(f) + " unlocked on this device");
   }).catch(() => { busy = false; setErr("No internet connection. Try again."); document.getElementById("mgo").disabled = false; });
 }
 function remove(f) {
@@ -464,10 +482,20 @@ function remove(f) {
     if (!j || !j.ok) { setErr(admin ? "Couldn't delete it. Try again." : pinError(j), admin ? null : "dpin"); document.getElementById("mdel").disabled = false; return; }
     if (f.token) dropMine(f.token);
     forms = forms.filter((x) => x.n !== f.n);
-    render(); closeModal(); toast("Form " + f.n + " deleted");
+    render(); closeModal(); toast(label(f) + " deleted");
   }).catch(() => { busy = false; setErr("No internet connection. Try again."); document.getElementById("mdel").disabled = false; });
 }
-function relock(f) { dropMine(f.token); forms = forms.map((x) => (x.n === f.n ? { n: f.n, created: f.created, locked: true, hasPin: true, people: f.people.map((p) => ({ name: String(p.name).split(/\s+/)[0], role: p.role })) } : x)); render(); toast("Form " + f.n + " locked on this device"); }
+function rename(f) {
+  const title = (document.getElementById("rtitle") || {}).value || "";
+  busy = true; setErr("Saving..."); document.getElementById("mgo").disabled = true;
+  post({ action: "rename", token: f.token, title: title.trim() }).then((j) => {
+    busy = false;
+    if (!j || !j.ok || !j.form) { setErr(j && j.error === "gone" ? "This form was deleted." : "Couldn't save the name. Try again."); document.getElementById("mgo").disabled = false; return; }
+    forms = forms.map((x) => (x.n === f.n ? j.form : x));
+    render(); closeModal(); toast(j.form.title ? "Renamed to " + j.form.title : "Name removed");
+  }).catch(() => { busy = false; setErr("No internet connection. Try again."); document.getElementById("mgo").disabled = false; });
+}
+function relock(f) { dropMine(f.token); forms = forms.map((x) => (x.n === f.n ? { n: f.n, title: f.title, created: f.created, locked: true, hasPin: true, people: f.people.map((p) => ({ name: String(p.name).split(/\s+/)[0], role: p.role })) } : x)); render(); toast(label(f) + " locked on this device"); }
 
 /* ------------------------------------------------------------ page */
 function formCard(f) {
@@ -475,7 +503,7 @@ function formCard(f) {
     const who = f.people.map((p) => p.name).filter(Boolean).join(" and ") || "No names";
     return el("article", { class: "card fcard", "data-n": String(f.n) }, [
       el("div", { class: "fhead" }, [
-        el("div", {}, [el("h3", { text: "Form " + f.n }), el("p", { class: "fmeta", text: f.created ? "Started " + day(f.created) : "" })]),
+        el("div", {}, [el("h3", { text: label(f) }), el("p", { class: "fmeta", text: [f.title ? "Form " + f.n : "", f.created ? "Started " + day(f.created) : ""].filter(Boolean).join(" · ") })]),
         el("div", { class: "badges" }, [el("span", { class: "badge" }, [icon("lock"), el("span", { text: "Locked" })])])
       ]),
       el("div", { class: "locked" }, [
@@ -498,7 +526,7 @@ function formCard(f) {
   const allDone = f.people.length && f.people.every((p) => p.total > 0 && p.done >= p.total);
   return el("article", { class: "card fcard", "data-n": String(f.n) }, [
     el("div", { class: "fhead" }, [
-      el("div", {}, [el("h3", { text: "Form " + f.n }), el("p", { class: "fmeta", text: [f.created ? "Started " + day(f.created) : "", f.saved ? "Last saved " + when(f.saved) : "No answers yet"].filter(Boolean).join(" · ") })]),
+      el("div", {}, [el("h3", { text: label(f) }), el("p", { class: "fmeta", text: [f.title ? "Form " + f.n : "", f.created ? "Started " + day(f.created) : "", f.saved ? "Last saved " + when(f.saved) : "No answers yet"].filter(Boolean).join(" · ") })]),
       el("div", { class: "badges" }, [
         allDone ? el("span", { class: "badge ok" }, [icon("check"), el("span", { text: "Complete" })]) : null,
         el("span", { class: "badge gold" }, [icon("globe"), el("span", { text: f.lang })])
@@ -511,6 +539,7 @@ function formCard(f) {
       el("a", { class: "btn btn-secondary", href: f.link, target: "_blank", rel: "noopener" }, [icon("open"), el("span", { text: "Open" })]),
       el("a", { class: "btn btn-secondary dl", href: f.link + "&v=export", target: "_blank", rel: "noopener", "aria-label": "Download Form " + f.n + " answers" }, [icon("download"), el("span", { text: "Download" })]),
       el("span", { class: "grow" }),
+      btn("btn-quiet ren", "Rename", () => openModal({ step: "rename", form: f }, "rtitle"), { "aria-label": "Rename Form " + f.n, icon: "edit" }),
       admin ? null : btn("btn-quiet relock", "Lock", () => relock(f), { "aria-label": "Lock Form " + f.n + " on this device", icon: "lock" }),
       btn("btn-quiet danger del", "Delete", () => openModal({ step: "delete", form: f }), { "aria-label": "Delete Form " + f.n, icon: "trash" })
     ])
