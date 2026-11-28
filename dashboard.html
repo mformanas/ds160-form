@@ -191,6 +191,7 @@ main { max-width: 820px; margin: 0 auto; padding: var(--s-8) max(var(--s-4), env
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbxOR2XcpptiNgBvo75PE3qG91DYDdcAI1b09Z1FLPXQKgzmDC4kLrleITAXdi6Ewqlp/exec";
 const KEY = (String(location.hash).match(/[#&]k=([A-Za-z0-9]{24,64})(?=&|$)/) || [])[1] || "";
 const MINE = "ds160-dash-mine-" + KEY.slice(0, 8);
+window.addEventListener("hashchange", () => location.reload());
 const ROLES = ["Mother", "Father", "Self", "Husband or wife", "Other"];
 const LANGS = [["", "English only"], ["hi", "Hindi"], ["pa", "Punjabi"], ["bn", "Bengali"], ["mr", "Marathi"], ["gu", "Gujarati"], ["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"]];
 const WHO = [
