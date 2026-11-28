@@ -9,6 +9,10 @@
  *   your link sees every form and starts new ones; the link for others starts new forms and sees only
  *   the forms started on that same phone or computer.
  *
+ * - A form started on the web dashboard has a PIN. On the link for others, every form is listed with first names
+ *   only, and its link and progress show only after its PIN. The people filling in the form never need the PIN.
+ *   Five wrong PINs lock that form's PIN for an hour. Your own dashboard link needs no PIN.
+ *
  * - Deleting a form on your dashboard moves it to the Deleted forms tab and its link stops working.
  *   To bring one back, move its row back to the Forms tab.
  *
@@ -18,6 +22,7 @@
 const FORM_URL = 'https://mformanas.github.io/ds160-form/';
 const DASH_URL = FORM_URL + 'dashboard.html';
 const MAX_NEW_PER_DAY = 40;
+const PIN_TRIES = 5, PIN_WAIT_MIN = 60;
 const FORMS = 'Forms';
 const ANSWERS = 'Answers';
 const DELETED = 'Deleted forms';
@@ -119,6 +124,7 @@ function createForm(input) {
     const key = newKey();
     const link = FORM_URL + '#t=' + key;
     const data = { v: 1, people: people, lang: lang, answers: people.map(function () { return {}; }), later: people.map(function () { return {}; }) };
+    if (input.pin) { const salt = newKey().slice(0, 16); data.pin = { s: salt, h: pinHash(input.pin, salt) }; }
     const row = [n, new Date(), safe(people.map(function (p) { return p.name + ' (' + p.role + ')'; }).join('\n'), 500), LANGS[lang], link, '',
       people.map(function (p) { return p.name + ': not started'; }).join('\n'), '', key].concat(chunks(data));
     sh.appendRow(row);
@@ -127,13 +133,16 @@ function createForm(input) {
     lock.releaseLock();
   }
 }
+function pinHash(pin, salt) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin, Utilities.Charset.UTF_8));
+}
 function newKey() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40); }
 
 /* ------------------------------------------------------------ web app for the form */
 function doPost(e) {
   let body;
   try { body = JSON.parse(e && e.postData ? e.postData.contents : '{}'); } catch (x) { return reply({ ok: false }); }
-  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status' || body.action === 'delete')) return dash(body);
+  if (body && (body.action === 'create' || body.action === 'list' || body.action === 'status' || body.action === 'delete' || body.action === 'unlock')) return dash(body);
   if (!body || typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false, error: 'token' });
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -209,8 +218,9 @@ function dash(body) {
       const c = JSON.parse(props.getProperty('MADE') || '{}');
       const count = c.day === day ? Number(c.n) || 0 : 0;
       if (count >= MAX_NEW_PER_DAY) return reply({ ok: false, error: 'limit' });
+      if (typeof body.pin !== 'string' || !/^\d{4,8}$/.test(body.pin)) return reply({ ok: false, error: 'pin' });
       let made;
-      try { made = createForm({ people: body.people, lang: body.lang }); } catch (e) { return reply({ ok: false, error: 'names' }); }
+      try { made = createForm({ people: body.people, lang: body.lang, pin: body.pin }); } catch (e) { return reply({ ok: false, error: 'names' }); }
       props.setProperty('MADE', JSON.stringify({ day: day, n: count + 1 }));
       const sh = formsSheet();
       const row = findRow(sh, made.link.split('#t=')[1]);
@@ -219,14 +229,30 @@ function dash(body) {
     const sh = formsSheet();
     const last = sh.getLastRow();
     const rows = last > 1 ? sh.getRange(2, 1, last - 1, FH.length).getValues() : [];
+    const tokens = (Array.isArray(body.tokens) ? body.tokens : []).slice(0, 100)
+      .filter(function (t) { return typeof t === 'string' && /^[A-Za-z0-9]{24,64}$/.test(t); });
     if (body.action === 'list') {
-      if (who !== 'admin') return reply({ ok: false, error: 'key' });
-      return reply({ ok: true, admin: true, othersLink: DASH_URL + '#k=' + k.maker, forms: rows.filter(function (r) { return r[KEY_COL - 1]; }).map(formInfo).reverse() });
+      const live = rows.filter(function (r) { return r[KEY_COL - 1]; });
+      return reply({ ok: true, admin: who === 'admin', othersLink: who === 'admin' ? DASH_URL + '#k=' + k.maker : '',
+        forms: live.map(function (r) { return who === 'admin' || tokens.indexOf(r[KEY_COL - 1]) >= 0 ? formInfo(r) : lockedInfo(r); }).reverse() });
+    }
+    if (body.action === 'unlock') {
+      const r = rowByN(rows, body.n);
+      if (!r) return reply({ ok: false, error: 'gone' });
+      const c = checkPin(r, body.pin);
+      if (!c.ok) return reply(c);
+      return reply({ ok: true, form: formInfo(r) });
     }
     if (body.action === 'delete') {
-      if (who !== 'admin') return reply({ ok: false, error: 'key' });
-      if (typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false });
-      return reply(deleteForm(body.token));
+      if (who === 'admin') {
+        if (typeof body.token !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(body.token)) return reply({ ok: false });
+        return reply(deleteForm(body.token));
+      }
+      const r = rowByN(rows, body.n);
+      if (!r) return reply({ ok: true });
+      const c = checkPin(r, body.pin);
+      if (!c.ok) return reply(c);
+      return reply(deleteForm(r[KEY_COL - 1]));
     }
     if (body.action === 'status') {
       const want = (Array.isArray(body.tokens) ? body.tokens : []).slice(0, 100)
@@ -276,13 +302,50 @@ function deletedSheet() {
   }
   return sh;
 }
+function rowByN(rows, n) {
+  if (n == null || n === '') return null;
+  for (let i = 0; i < rows.length; i++) if (rows[i][KEY_COL - 1] && String(rows[i][0]) === String(n)) return rows[i];
+  return null;
+}
+function rowData(r) {
+  try { return JSON.parse(r.slice(DATA_COL - 1, DATA_COL - 1 + NCHUNK).map(function (v) { v = String(v || ''); return v.indexOf('D:') === 0 ? v.slice(2) : ''; }).join('')); } catch (e) { return {}; }
+}
+/* Five wrong PINs lock that form's PIN for an hour. */
+function checkPin(r, pin) {
+  const d = rowData(r);
+  if (!d.pin || !d.pin.h) return { ok: false, error: 'nopin' };
+  if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) return { ok: false, error: 'wrongpin', left: PIN_TRIES };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const pk = 'PINFAIL_' + r[KEY_COL - 1].slice(0, 12);
+    const f = JSON.parse(props.getProperty(pk) || '{}');
+    const now = Date.now();
+    if (f.until && f.until > now) return { ok: false, error: 'wait', minutes: Math.ceil((f.until - now) / 60000) };
+    if (pinHash(pin, d.pin.s) === d.pin.h) { props.deleteProperty(pk); return { ok: true }; }
+    const c = (f.until ? 0 : Number(f.c) || 0) + 1;
+    if (c >= PIN_TRIES) { props.setProperty(pk, JSON.stringify({ c: 0, until: now + PIN_WAIT_MIN * 60000 })); return { ok: false, error: 'wait', minutes: PIN_WAIT_MIN }; }
+    props.setProperty(pk, JSON.stringify({ c: c }));
+    return { ok: false, error: 'wrongpin', left: PIN_TRIES - c };
+  } finally {
+    lock.releaseLock();
+  }
+}
+/* What the link for others sees before the PIN: the form number, when it was made, and first names. */
+function lockedInfo(r) {
+  const d = rowData(r);
+  const people = Array.isArray(d.people) ? d.people : [];
+  return { n: r[0], created: r[1] instanceof Date ? r[1].toISOString() : '', locked: true, hasPin: !!(d.pin && d.pin.h),
+    people: people.map(function (p) { return { name: String(p.name || '').trim().split(/\s+/)[0], role: String(p.role || '') }; }) };
+}
 function formInfo(r) {
   let d = {};
   try { d = JSON.parse(r.slice(DATA_COL - 1, DATA_COL - 1 + NCHUNK).map(function (v) { v = String(v || ''); return v.indexOf('D:') === 0 ? v.slice(2) : ''; }).join('')); } catch (e) {}
   const people = Array.isArray(d.people) ? d.people : [];
   const prog = Array.isArray(d.prog) ? d.prog : [];
   const iso = function (v) { return v instanceof Date ? v.toISOString() : ''; };
-  return { n: r[0], created: iso(r[1]), saved: iso(r[5]), lang: LANGS[d.lang] || 'English only', token: r[KEY_COL - 1], link: FORM_URL + '#t=' + r[KEY_COL - 1],
+  return { n: r[0], created: iso(r[1]), saved: iso(r[5]), lang: LANGS[d.lang] || 'English only', hasPin: !!(d.pin && d.pin.h), token: r[KEY_COL - 1], link: FORM_URL + '#t=' + r[KEY_COL - 1],
     people: people.map(function (p, i) { const g = prog[i] || {}; return { name: String(p.name || ''), role: String(p.role || ''), done: Number(g.done) || 0, total: Number(g.total) || 0, later: Array.isArray(g.later) ? g.later : [] }; }) };
 }
 

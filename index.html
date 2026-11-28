@@ -6,32 +6,35 @@
 <style>
 /* Layout: one centred column, one short group of questions per screen, sticky progress header, big touch targets. */
 :root {
-  --bg: #F3F5F9;
+  --bg: #F6F4EF;           /* same tokens as the dashboard */
   --card: #FFFFFF;
-  --ink: #14213D;
-  --muted: #55607A;
-  --line: #CDD4E2;
-  --accent: #1D3A6E;      /* passport navy */
+  --field: #FAF8F4;
+  --ink: #16213A;
+  --muted: #4A5470;
+  --line: #E3DFD5;
+  --line-2: #CFC9BB;
+  --accent: #1B335E;      /* passport navy */
   --accent-ink: #FFFFFF;
-  --gold: #A9822A;         /* passport gold */
-  --soft: #E7ECF6;
-  --warn: #8A5A00;
-  --warn-bg: #FFF4DC;
-  --ok: #1F6B45;
+  --gold: #A7802F;         /* passport gold */
+  --soft: #E8EDF6;
+  --warn: #8F5E00;
+  --warn-bg: #FBF0D9;
+  --ok: #2B7553;
+  --shadow-1: 0 1px 2px rgba(22, 33, 58, .06), 0 1px 1px rgba(22, 33, 58, .04);
   --font-body: "Atkinson Hyperlegible", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Segoe UI", Roboto, Arial, sans-serif;
   --font-head: "Literata", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", Georgia, "Times New Roman", serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1524; --card: #182036; --ink: #EAEEF7; --muted: #A6B0C7; --line: #33405E;
-    --accent: #8FB1F0; --accent-ink: #0F1524; --gold: #D9B45E; --soft: #1F2A45;
-    --warn: #F2C266; --warn-bg: #3A2E14; --ok: #7FD1A4; color-scheme: dark;
+    --bg: #0E1424; --card: #161E33; --field: #1A233B; --ink: #ECEFF6; --muted: #B3BBCF; --line: #283350; --line-2: #36435F;
+    --accent: #9DB8EE; --accent-ink: #0E1424; --gold: #D8B467; --soft: #1F2B47;
+    --warn: #F0C26A; --warn-bg: #362A12; --ok: #7DCFA5; --shadow-1: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0F1524; --card: #182036; --ink: #EAEEF7; --muted: #A6B0C7; --line: #33405E;
-  --accent: #8FB1F0; --accent-ink: #0F1524; --gold: #D9B45E; --soft: #1F2A45;
-  --warn: #F2C266; --warn-bg: #3A2E14; --ok: #7FD1A4; color-scheme: dark;
+  --bg: #0E1424; --card: #161E33; --field: #1A233B; --ink: #ECEFF6; --muted: #B3BBCF; --line: #283350; --line-2: #36435F;
+  --accent: #9DB8EE; --accent-ink: #0E1424; --gold: #D8B467; --soft: #1F2B47;
+  --warn: #F0C26A; --warn-bg: #362A12; --ok: #7DCFA5; --shadow-1: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 18px; line-height: 1.5; }
@@ -122,9 +125,9 @@ h1 .hi, h2 .hi, h3 .hi { font-family: "Noto Sans Devanagari", "Noto Sans Gurmukh
 .langs .pick small { display: block; font-weight: 400; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 /* v5: ticks, name chips, page list, save status */
-:root { --okbg: #E2F2E9; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --okbg: #173A2A; } }
-:root[data-theme="dark"] { --okbg: #173A2A; }
+:root { --okbg: #E3F1E9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --okbg: #15362A; } }
+:root[data-theme="dark"] { --okbg: #15362A; }
 body.withnav main { padding-bottom: 120px; }
 main { padding-bottom: 48px; }
 .toprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 32px; }
@@ -182,21 +185,79 @@ details.note[open] > summary { margin-bottom: 6px; }
 .about { font-size: 17px; color: var(--muted); margin-top: -6px; }
 .about .hi { font-size: 1em; }
 .pagerow .a { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+/* v6: slim header and footer, roomier questions, phone first */
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.top { padding-block: 6px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--card) 94%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); }
+.top-in { gap: 4px; }
+.toprow { gap: 8px; min-height: 40px; }
+.topbtn { font: inherit; font-size: 15px; font-weight: 700; color: var(--accent); background: transparent; border: 0; border-radius: 10px;
+  min-height: 40px; min-width: 40px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex: none; white-space: nowrap; }
+.topbtn:hover { background: var(--soft); }
+.topbtn svg, .jchev { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#langBtn { margin-left: auto; }
+.toptitle { flex: 1; min-width: 0; font-family: var(--font-head); font-weight: 600; font-size: 16px; color: var(--muted); text-align: center; }
+.chips { flex: 1; min-width: 0; gap: 6px; padding: 2px 0; }
+.chip { font-size: 15px; min-height: 36px; padding: 4px 12px; border-width: 1.5px; gap: 6px; }
+.chip small { font-size: 13px; }
+.chip .tick-i.mini { width: 18px; height: 18px; }
+.row2top { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.jumpwrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 8px;
+  border-radius: 10px; background: var(--soft); color: var(--accent); cursor: pointer; }
+.jumplbl { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.jumplbl b { color: var(--accent); margin-right: 2px; }
+.jumpwrap select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; font-size: 16px; padding: 0; border: 0; }
+.jumpwrap:focus-within { outline: 3px solid var(--gold); outline-offset: 1px; }
+.row2top .savest { flex: none; font-size: 13px; text-align: right; justify-content: flex-end; max-width: 46%; }
+.row2top .savest:empty { display: none; }
+.top { position: sticky; }
+.bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 0; background: transparent; }
+.bar > i { border-radius: 0 3px 3px 0; }
+main { padding-top: 20px; }
+.wrap { gap: 20px; }
+.q { border: 1px solid var(--line); border-radius: 16px; padding: 18px; gap: 12px; box-shadow: var(--shadow-1); }
+.q.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.q label.lbl, .q .lbl { font-size: 18px; line-height: 1.4; }
+.hint { line-height: 1.45; }
+input[type=text], input[type=tel], input[type=email], input[type=date], select, textarea, .pick { background: var(--field); border: 1.5px solid var(--line-2); }
+.pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); }
+.choices { gap: 10px; }
+.rev-sec, .pagelist, .pcard { border-color: var(--line); box-shadow: var(--shadow-1); }
+.pcard { border-width: 1px; border-radius: 16px; }
+.nav { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.nav-in { gap: 10px; }
+.nav .btn { min-height: 50px; padding: 6px 14px; font-size: 18px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: 6px; line-height: 1.2; }
+.nav .btn .hi { display: inline; margin: 0; font-size: .82em; opacity: .9; }
+#backBtn { flex: 0 0 34%; }
+body.withnav main { padding-bottom: 96px; }
+@media (max-width: 480px) {
+  main { padding-top: 16px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .top { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+  .nav { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  h1 { font-size: 26px; }
+  h2 { font-size: 22px; }
+  .q { padding: 16px; }
+  #homeLbl { display: none; }
+}
 </style>
 
 </head><body>
 <div class="top" id="top">
   <div class="top-in">
     <div class="toprow">
-      <button class="btn link" id="homeBtn" type="button">Home</button>
-      <span class="savest" id="saveSt" aria-live="polite"></span>
-      <button class="btn link" id="langBtn" type="button">Language</button>
+      <button class="topbtn" id="homeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-6h3v6H18V9.5"/></svg><span id="homeLbl">Home</span></button>
+      <span class="toptitle" id="topTitle">DS-160</span>
+      <div class="chips" id="chips" hidden></div>
+      <button class="topbtn" id="langBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span id="langLbl">EN</span></button>
     </div>
-    <div class="chips" id="chips" hidden></div>
-    <div class="crumb" id="crumbRow" hidden><span id="crumbL"></span><span id="crumbR"></span></div>
-    <div class="bar" id="barWrap" aria-hidden="true" hidden><i id="barFill"></i></div>
-    <label class="jumprow" id="jumpRow" hidden><span class="sr" id="jumpLbl">Jump to page</span><select id="jump"></select></label>
+    <div class="row2top" id="crumbRow" hidden>
+      <label class="jumpwrap" id="jumpRow"><span class="jumplbl" id="crumbL" aria-hidden="true"></span><svg class="jchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg><select id="jump"></select></label>
+      <span class="savest" id="saveSt" aria-live="polite"></span>
+    </div>
   </div>
+  <div class="bar" id="barWrap" aria-hidden="true" hidden><i id="barFill"></i></div>
 </div>
 <main><div class="wrap" id="screen"></div></main>
 <div class="nav" id="nav" hidden><div class="nav-in">
@@ -778,7 +839,8 @@ function setSave(s) {
   const n = $("saveSt"); if (!n) return;
   const txt = { loading: "Opening your form...", pending: "Saving...", saving: "Saving...", saved: "Saved", offline: "Offline, saved on this phone", bad: "" }[s] || "";
   n.className = "savest" + (s === "saved" ? " ok" : s === "offline" ? " bad" : "");
-  n.replaceChildren(s === "saved" ? tickIcon("done", "mini") : "", txt ? bi1(txt) : "");
+  n.replaceChildren(s === "saved" ? tickIcon("done", "mini") : "", txt ? el("span", { text: s === "saved" ? (hi(txt) || txt) : bi1(txt) }) : "");
+  if (typeof row2 === "function" && $("crumbRow")) row2();
 }
 function post(body) {
   return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
@@ -880,10 +942,16 @@ function fixView() {
   }
   if (!SCREEN[view.kind]) view = { kind: "home" };
 }
+/* The second header row holds the page picker on a page, and the save status whenever there's news. */
+function row2() {
+  const onPage = loaded && !badToken && view.kind === "page";
+  $("crumbRow").hidden = !(onPage || (loaded && !badToken && (saveSt === "offline" || saveSt === "saving" || saveSt === "pending")));
+}
 function renderChips() {
   const box = $("chips"); if (!box) return;
   const show = loaded && !badToken && state.people.length > 1 && view.kind !== "lang";
   box.hidden = !show;
+  $("topTitle").hidden = show;
   if (!show) { box.replaceChildren(); return; }
   box.replaceChildren(...state.people.map((_, i) => {
     const p = progress(i), all = p.done === p.total;
@@ -895,17 +963,19 @@ function renderChips() {
 function renderTop() {
   const cl = LANGS.find((l) => l.code === state.lang);
   $("langBtn").hidden = !loaded || badToken || view.kind === "lang";
-  $("langBtn").textContent = "Language" + (hi("Language") ? " / " + hi("Language") : "") + (cl && cl.code ? ": " + cl.label : "");
+  $("langBtn").setAttribute("aria-label", bi1("Language") + (cl && cl.code ? ": " + cl.en : ""));
+  $("langLbl").textContent = cl && cl.code ? cl.label : "EN";
   $("homeBtn").hidden = !loaded || badToken || view.kind === "home";
-  $("homeBtn").replaceChildren("‹ ", bi1("Home"));
+  $("homeBtn").setAttribute("aria-label", bi1("Home"));
+  $("homeLbl").textContent = hi("Home") || "Home";
   const onPage = loaded && !badToken && view.kind === "page";
-  $("crumbRow").hidden = !onPage;
   $("jumpRow").hidden = !onPage;
   $("barWrap").hidden = !onPage;
+  row2();
   if (onPage) {
-    const gs = groupsFor(view.app), v = { i: view.idx + 1, n: gs.length };
-    $("crumbL").replaceChildren(el("b", { text: state.people.length > 1 ? appName(view.app) : bi1(gs[view.idx].sec.title) }));
-    $("crumbR").textContent = bi1("Page {i} of {n}", v);
+    const gs = groupsFor(view.app), v = { i: view.idx + 1, n: gs.length }, t = gs[view.idx].g.title;
+    $("crumbL").replaceChildren(el("b", { text: v.i + "/" + v.n }), " " + (hi(t) || t));
+    $("jump").setAttribute("aria-label", bi1("Jump to page") + ", " + bi1("Page {i} of {n}", v));
     $("barFill").style.width = Math.round((view.idx + 1) / Math.max(1, gs.length) * 100) + "%";
     const j = $("jump");
     j.replaceChildren(el("option", { value: "", text: bi1("Jump to page") }),

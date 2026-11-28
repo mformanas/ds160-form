@@ -4,100 +4,185 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>DS-160 Dashboard</title>
+<title>DS-160 Forms</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap">
 <style>
+/* ---------- design tokens ---------- */
 :root {
-  --bg: #F3F5F9; --card: #FFFFFF; --ink: #14213D; --muted: #55607A; --line: #CDD4E2;
-  --accent: #1D3A6E; --accent-ink: #FFFFFF; --gold: #A9822A; --soft: #E7ECF6;
-  --warn: #8A5A00; --warn-bg: #FFF4DC; --ok: #1F6B45; --okbg: #E2F2E9; --bad: #A12D2D;
+  --paper: #F6F4EF; --surface: #FFFFFF; --surface-2: #FAF8F4; --sunken: #EFECE5;
+  --ink: #16213A; --ink-2: #4A5470; --ink-3: #737B92;
+  --line: #E3DFD5; --line-2: #CFC9BB;
+  --brand: #1B335E; --brand-hover: #142849; --brand-ink: #FFFFFF; --brand-soft: #E8EDF6;
+  --gold: #A7802F; --gold-soft: #F4ECDA;
+  --ok: #2B7553; --ok-soft: #E3F1E9; --warn: #8F5E00; --warn-soft: #FBF0D9;
+  --danger: #B12A22; --danger-soft: #FAE7E5;
+  --focus: color-mix(in srgb, var(--brand) 40%, transparent);
+  --shadow-1: 0 1px 2px rgba(22, 33, 58, .06), 0 1px 1px rgba(22, 33, 58, .04);
+  --shadow-2: 0 24px 60px rgba(13, 20, 38, .28), 0 4px 12px rgba(13, 20, 38, .12);
+  --scrim: rgba(12, 18, 34, .52);
   --font-body: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
   --font-head: "Literata", Georgia, "Times New Roman", serif;
+  --t-xs: 13px; --t-sm: 15px; --t-md: 17px; --t-lg: 20px; --t-xl: 25px; --t-2xl: 32px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+  --r-sm: 8px; --r: 12px; --r-lg: 18px; --r-full: 999px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1524; --card: #182036; --ink: #EAEEF7; --muted: #A6B0C7; --line: #33405E;
-    --accent: #8FB1F0; --accent-ink: #0F1524; --gold: #D9B45E; --soft: #1F2A45;
-    --warn: #F2C266; --warn-bg: #3A2E14; --ok: #7FD1A4; --okbg: #173A2A; --bad: #F09090; color-scheme: dark;
+    --paper: #0E1424; --surface: #161E33; --surface-2: #1A233B; --sunken: #111829;
+    --ink: #ECEFF6; --ink-2: #B3BBCF; --ink-3: #8A93A9;
+    --line: #283350; --line-2: #36435F;
+    --brand: #9DB8EE; --brand-hover: #B5CAF3; --brand-ink: #0E1424; --brand-soft: #1F2B47;
+    --gold: #D8B467; --gold-soft: #2E2715;
+    --ok: #7DCFA5; --ok-soft: #15362A; --warn: #F0C26A; --warn-soft: #362A12;
+    --danger: #F29A92; --danger-soft: #3A1C1B;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, .3); --shadow-2: 0 24px 60px rgba(0, 0, 0, .55); --scrim: rgba(3, 6, 14, .66);
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0F1524; --card: #182036; --ink: #EAEEF7; --muted: #A6B0C7; --line: #33405E;
-  --accent: #8FB1F0; --accent-ink: #0F1524; --gold: #D9B45E; --soft: #1F2A45;
-  --warn: #F2C266; --warn-bg: #3A2E14; --ok: #7FD1A4; --okbg: #173A2A; --bad: #F09090; color-scheme: dark;
+  --paper: #0E1424; --surface: #161E33; --surface-2: #1A233B; --sunken: #111829;
+  --ink: #ECEFF6; --ink-2: #B3BBCF; --ink-3: #8A93A9;
+  --line: #283350; --line-2: #36435F;
+  --brand: #9DB8EE; --brand-hover: #B5CAF3; --brand-ink: #0E1424; --brand-soft: #1F2B47;
+  --gold: #D8B467; --gold-soft: #2E2715;
+  --ok: #7DCFA5; --ok-soft: #15362A; --warn: #F0C26A; --warn-soft: #362A12;
+  --danger: #F29A92; --danger-soft: #3A1C1B;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .3); --shadow-2: 0 24px 60px rgba(0, 0, 0, .55); --scrim: rgba(3, 6, 14, .66);
+  color-scheme: dark;
 }
+
+/* ---------- base ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: var(--t-md); line-height: 1.5; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
-main { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
-.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; line-height: 1.2; text-wrap: balance; }
-h1 { font-size: 30px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; line-height: 1.2; letter-spacing: -.005em; text-wrap: balance; }
 p { margin: 0; }
-.kicker { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
-.lead, .muted { color: var(--muted); }
-.small { font-size: 15px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.row { display: grid; grid-template-columns: 1fr 190px; gap: 10px; }
-@media (max-width: 520px) { .row { grid-template-columns: 1fr; gap: 6px; } .row + .row { padding-top: 8px; border-top: 1px dashed var(--line); } }
-label.f { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 15px; }
-input[type=text], select { font: inherit; font-size: 17px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; }
-input[type=text]:focus, select:focus { outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
-.btns { display: flex; flex-wrap: wrap; gap: 10px; }
-button, a.btn { font: inherit; font-weight: 700; font-size: 16px; border-radius: 10px; padding: 10px 16px; min-height: 46px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-button.ghost, a.btn.ghost { background: transparent; color: var(--accent); }
-button:disabled { opacity: .6; cursor: default; }
-button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
-.err { color: var(--bad); font-weight: 700; font-size: 15px; min-height: 1em; }
-.okbox { background: var(--okbg); border: 1px solid var(--ok); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.okbox h3 { color: var(--ok); }
-.linkbox { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; word-break: break-all; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-.listhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.forms { display: flex; flex-direction: column; gap: 12px; }
-.fcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.fhead { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
-.person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- layout ---------- */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .in { max-width: 820px; margin: 0 auto; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right, 0px)) var(--s-4) max(var(--s-4), env(safe-area-inset-left, 0px)); display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.brand { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.seal { width: 40px; height: 40px; border-radius: var(--r-full); background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; font-family: var(--font-head); font-weight: 600; font-size: 15px; letter-spacing: .02em; flex: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 70%, transparent); }
+.brand .kicker { font-size: var(--t-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.brand h1 { font-size: var(--t-lg); }
+main { max-width: 820px; margin: 0 auto; padding: var(--s-8) max(var(--s-4), env(safe-area-inset-right, 0px)) 72px max(var(--s-4), env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: var(--s-6); }
+.intro h2 { font-size: var(--t-2xl); }
+.intro p { color: var(--ink-2); margin-top: var(--s-2); max-width: 60ch; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.toolbar h2 { font-size: var(--t-lg); }
+.count { font-family: var(--font-body); font-weight: 700; font-size: var(--t-xs); color: var(--ink-2); background: var(--sunken); border-radius: var(--r-full); padding: 2px 9px; margin-left: var(--s-2); vertical-align: 3px; }
+.list { display: flex; flex-direction: column; gap: var(--s-3); }
+@media (max-width: 560px) { main { padding-top: var(--s-6); gap: var(--s-5); } .intro h2 { font-size: var(--t-xl); } .topbar .in { padding-top: var(--s-3); padding-bottom: var(--s-3); } .seal { width: 34px; height: 34px; font-size: 13px; } }
+
+/* ---------- buttons ---------- */
+.btn { font: inherit; font-weight: 700; font-size: var(--t-sm); line-height: 1; border-radius: var(--r); padding: 0 var(--s-4); min-height: 44px; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-primary { background: var(--brand); color: var(--brand-ink); }
+.btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+.btn-secondary { background: var(--surface); border-color: var(--line-2); color: var(--ink); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.btn-quiet { color: var(--ink-2); padding: 0 var(--s-3); }
+.btn-quiet:hover:not(:disabled) { background: var(--sunken); color: var(--ink); }
+.btn-quiet.danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.btn-danger { background: var(--danger); color: var(--surface); }
+.btn-lg { min-height: 48px; font-size: var(--t-md); padding: 0 var(--s-5); }
+.btn-icon { width: 44px; padding: 0; }
+@media (max-width: 420px) { .newbtn .lbl { display: none; } .newbtn { width: 48px; padding: 0; } }
+
+/* ---------- cards ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.fcard { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
+.fhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.fhead h3 { font-size: var(--t-lg); }
+.fmeta { color: var(--ink-3); font-size: var(--t-xs); margin-top: 2px; }
+.badges { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-xs); font-weight: 700; border-radius: var(--r-full); padding: 3px 10px; background: var(--sunken); color: var(--ink-2); }
+.badge svg.i { width: 14px; height: 14px; }
+.badge.gold { background: var(--gold-soft); color: var(--gold); }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.people { display: flex; flex-direction: column; gap: var(--s-3); }
+.person { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: center; }
+.avatar { grid-row: span 2; width: 36px; height: 36px; border-radius: var(--r-full); background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 700; font-size: var(--t-xs); }
 .person .nm { font-weight: 700; overflow-wrap: anywhere; }
-.person .ct { font-size: 15px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.person .ct { font-size: var(--t-xs); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .person .ct.done { color: var(--ok); font-weight: 700; }
-.bar { grid-column: 1 / -1; height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--gold); }
+.bar { grid-column: 2 / -1; height: 6px; background: var(--sunken); border-radius: var(--r-full); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--gold); border-radius: inherit; }
 .bar.done > i { background: var(--ok); }
-.later { grid-column: 1 / -1; font-size: 14px; color: var(--warn); }
-.empty { text-align: center; padding: 26px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
-.note { font-size: 15px; color: var(--muted); border-left: 3px solid var(--gold); padding-left: 10px; }
-details.share summary { cursor: pointer; font-weight: 700; color: var(--accent); }
-details.share[open] { display: flex; flex-direction: column; gap: 10px; }
-.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.top .newbtn { padding: 12px 20px; }
-button.danger { background: var(--bad); border-color: var(--bad); color: var(--card); }
-button.quiet { background: transparent; border-color: transparent; color: var(--muted); font-weight: 700; padding-left: 8px; padding-right: 8px; }
-button.quiet:hover { color: var(--bad); }
-.fbtns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.fbtns .grow { flex: 1; }
-.overlay { position: fixed; inset: 0; background: rgba(10, 16, 30, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
-.modal { background: var(--card); color: var(--ink); border-radius: 16px; width: 100%; max-width: 540px; max-height: calc(100vh - 32px); overflow: auto; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.3); }
-@media (max-width: 520px) { .overlay { align-items: flex-end; padding: 0; } .modal { border-radius: 16px 16px 0 0; max-height: 92vh; padding-bottom: max(22px, env(safe-area-inset-bottom, 0px)); } }
+.later { grid-column: 2 / -1; font-size: var(--t-xs); color: var(--warn); margin-top: 2px; }
+.factions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.factions .grow { flex: 1; }
+.locked { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.locked .who { flex: 1; min-width: 180px; color: var(--ink-2); }
+.locked .who b { color: var(--ink); }
+.empty { padding: var(--s-10) var(--s-6); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-3); border: 1.5px dashed var(--line-2); border-radius: var(--r-lg); background: var(--surface-2); }
+.empty h3 { font-size: var(--t-lg); }
+.empty p { color: var(--ink-2); max-width: 40ch; }
+.panel { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); }
+.panel h3 { font-size: var(--t-md); font-family: var(--font-body); font-weight: 700; }
+.panel p { color: var(--ink-2); font-size: var(--t-sm); }
+.note { display: flex; gap: var(--s-3); align-items: flex-start; font-size: var(--t-sm); color: var(--ink-2); background: var(--gold-soft); border-radius: var(--r); padding: var(--s-3) var(--s-4); }
+.note svg.i { color: var(--gold); margin-top: 2px; }
+.alert { font-size: var(--t-sm); color: var(--danger); background: var(--danger-soft); border-radius: var(--r); padding: var(--s-3) var(--s-4); font-weight: 700; }
+.linkbox { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; background: var(--sunken); border-radius: var(--r-sm); padding: var(--s-3); color: var(--ink-2); }
+.skeleton { height: 132px; border-radius: var(--r-lg); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); border: 1px solid var(--line); }
+
+/* ---------- forms ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span.l { font-weight: 700; font-size: var(--t-sm); }
+.field .help { font-size: var(--t-xs); color: var(--ink-3); }
+.input, select.input { font: inherit; font-size: var(--t-md); color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: 0 var(--s-3); min-height: 48px; width: 100%; transition: border-color .15s, box-shadow .15s; }
+.input:hover { border-color: var(--ink-3); }
+.input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--focus); }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.pin { font-size: 24px; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; max-width: 260px; }
+.err { color: var(--danger); font-weight: 700; font-size: var(--t-sm); min-height: 1.2em; }
+.prow { display: grid; grid-template-columns: 1fr 160px auto; gap: var(--s-3); align-items: end; }
+@media (max-width: 560px) { .prow { grid-template-columns: 1fr auto; } .prow .rl { grid-column: 1; grid-row: 2; } .prow + .prow { padding-top: var(--s-3); border-top: 1px dashed var(--line); } }
+
+/* ---------- modal ---------- */
+.scrim { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: var(--s-4); z-index: 20; animation: fade .15s ease-out; }
+.modal { background: var(--surface); color: var(--ink); border-radius: 22px; width: 100%; max-width: 540px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: var(--shadow-2); animation: rise .18s ease-out; }
+.mhead { padding: var(--s-6) var(--s-6) 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.mbody { padding: var(--s-5) var(--s-6); display: flex; flex-direction: column; gap: var(--s-4); }
+.mfoot { padding: var(--s-4) var(--s-6) var(--s-6); display: flex; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.mfoot .right { display: flex; gap: var(--s-2); margin-left: auto; flex-wrap: wrap; }
+.modal h2 { font-size: var(--t-xl); }
 .modal h2:focus { outline: none; }
-.stepno { font-size: 13px; font-weight: 700; color: var(--gold); letter-spacing: .05em; text-transform: uppercase; }
-.choices { display: flex; flex-direction: column; gap: 10px; }
-button.choice { justify-content: flex-start; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 14px 16px; min-height: 56px; flex-direction: column; align-items: flex-start; gap: 2px; }
-button.choice:hover { border-color: var(--accent); background: var(--soft); }
-button.choice small { font-weight: 400; color: var(--muted); font-size: 14px; }
-.prow { display: grid; grid-template-columns: 1fr 170px auto; gap: 10px; align-items: end; }
-@media (max-width: 520px) { .prow { grid-template-columns: 1fr auto; } .prow .rl { grid-column: 1 / 2; grid-row: 2; } .prow + .prow { padding-top: 10px; border-top: 1px dashed var(--line); } }
-.prow .x { min-height: 48px; }
-.mbtns { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
-.mbtns .right { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
-.hint { font-size: 14px; color: var(--muted); font-weight: 400; }
-.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+.modal .sub { color: var(--ink-2); font-size: var(--t-sm); }
+.steps { display: flex; gap: 6px; align-items: center; font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); letter-spacing: .04em; text-transform: uppercase; }
+.steps i { display: block; width: 28px; height: 4px; border-radius: var(--r-full); background: var(--line); }
+.steps i.on { background: var(--gold); }
+.steps span { margin-left: var(--s-2); }
+.choices { display: flex; flex-direction: column; gap: var(--s-2); }
+.choice { font: inherit; text-align: left; display: flex; align-items: center; gap: var(--s-3); width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r); padding: var(--s-3) var(--s-4); min-height: 60px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.choice:hover { border-color: var(--brand); background: var(--brand-soft); }
+.choice:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.choice .ci { width: 36px; height: 36px; border-radius: var(--r-full); background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
+.choice .ct { flex: 1; display: flex; flex-direction: column; }
+.choice b { font-size: var(--t-md); }
+.choice small { color: var(--ink-3); font-size: var(--t-xs); }
+.choice .chev { color: var(--ink-3); }
+.success { width: 52px; height: 52px; border-radius: var(--r-full); background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; }
+.success svg.i { width: 26px; height: 26px; }
+@media (max-width: 560px) { .scrim { align-items: flex-end; padding: 0; } .modal { border-radius: 22px 22px 0 0; max-height: 94vh; animation: up .2s ease-out; } .mfoot { padding-bottom: max(var(--s-6), env(safe-area-inset-bottom, 0px)); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes up { from { transform: translateY(40px); } }
+@media (prefers-reduced-motion: reduce) { .scrim, .modal { animation: none; } }
+
+.toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: var(--s-3) var(--s-5); border-radius: var(--r-full); font-weight: 700; font-size: var(--t-sm); box-shadow: var(--shadow-2); z-index: 30; display: flex; align-items: center; gap: var(--s-2); }
 </style>
 </head>
 <body>
-<main><div class="wrap" id="app"></div></main>
+<header class="topbar"><div class="in" id="top"></div></header>
+<main id="app"></main>
 <div id="modal"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -109,12 +194,30 @@ const MINE = "ds160-dash-mine-" + KEY.slice(0, 8);
 const ROLES = ["Mother", "Father", "Self", "Husband or wife", "Other"];
 const LANGS = [["", "English only"], ["hi", "Hindi"], ["pa", "Punjabi"], ["bn", "Bengali"], ["mr", "Marathi"], ["gu", "Gujarati"], ["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"]];
 const WHO = [
-  { id: "parents", label: "My mother and father", sub: "One form for both, with a switch between their names", roles: ["Mother", "Father"] },
-  { id: "mother", label: "My mother", roles: ["Mother"] },
-  { id: "father", label: "My father", roles: ["Father"] },
-  { id: "me", label: "Me", roles: ["Self"] },
-  { id: "other", label: "Someone else", sub: "Up to three people in one form", roles: ["Other"] }
+  { id: "parents", label: "My mother and father", sub: "One form for both, with a switch between their names", roles: ["Mother", "Father"], icon: "users" },
+  { id: "mother", label: "My mother", roles: ["Mother"], icon: "user" },
+  { id: "father", label: "My father", roles: ["Father"], icon: "user" },
+  { id: "me", label: "Me", roles: ["Self"], icon: "user" },
+  { id: "other", label: "Someone else", sub: "Up to three people in one form", roles: ["Other"], icon: "plus" }
 ];
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  chat: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+const top = document.getElementById("top");
 const app = document.getElementById("app");
 const modalRoot = document.getElementById("modal");
 let admin = null, forms = [], othersLink = "", loadErr = "", busy = false;
@@ -131,19 +234,24 @@ function el(tag, attrs, kids) {
   (kids || []).forEach((c) => c != null && n.append(c));
   return n;
 }
+function icon(name) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true"); s.innerHTML = ICONS[name] || ""; return s; }
+function btn(kind, label, onclick, extra) { return el("button", Object.assign({ type: "button", class: "btn " + kind, onclick }, extra || {}), [extra && extra.icon ? icon(extra.icon) : null, el("span", { class: "lbl", text: label })]); }
 function mine() { try { const a = JSON.parse(localStorage.getItem(MINE) || "[]"); return Array.isArray(a) ? a.filter((t) => typeof t === "string") : []; } catch (e) { return []; } }
-function addMine(t) { try { const a = mine(); if (a.indexOf(t) < 0) a.push(t); localStorage.setItem(MINE, JSON.stringify(a.slice(-100))); } catch (e) {} }
+function addMine(t) { try { const a = mine(); if (a.indexOf(t) < 0) a.push(t); localStorage.setItem(MINE, JSON.stringify(a.slice(-200))); } catch (e) {} }
 function dropMine(t) { try { localStorage.setItem(MINE, JSON.stringify(mine().filter((x) => x !== t))); } catch (e) {} }
 function post(body) {
-  return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key: KEY }, body)) })
-    .then((r) => r.json());
+  return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key: KEY }, body)) }).then((r) => r.json());
 }
-function toast(t) { const n = document.getElementById("toast"); n.textContent = t; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { n.hidden = true; }, 2200); }
+function toast(t) { const n = document.getElementById("toast"); n.replaceChildren(icon("check"), el("span", { text: t })); n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { n.hidden = true; }, 2200); }
 function copy(text) {
   const done = () => toast("Link copied");
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
   else fallback();
   function fallback() { const t = el("textarea", {}); t.value = text; document.body.append(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Press and hold the link to copy it"); } t.remove(); }
+}
+function day(iso) {
+  const d = new Date(iso); if (!iso || isNaN(d)) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 function when(iso) {
   if (!iso) return "";
@@ -155,26 +263,31 @@ function when(iso) {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }
 function names(f) { return f.people.map((p) => p.name).join(" and ") || ("Form " + f.n); }
+function initials(n) { const w = String(n || "").trim().split(/\s+/).filter(Boolean); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); }
 function waLink(f) {
   const msg = "Please fill in your US visa (DS-160) details here. It saves by itself, so you can stop and come back with the same link: " + f.link;
   return "https://wa.me/?text=" + encodeURIComponent(msg);
 }
+function pinError(j) {
+  if (!j) return "Couldn't check the PIN. Try again.";
+  if (j.error === "wrongpin") return "That PIN isn't right." + (j.left ? " " + j.left + (j.left === 1 ? " try" : " tries") + " left before a 1-hour pause." : "");
+  if (j.error === "wait") return "Too many wrong PINs. Try again in " + j.minutes + " min.";
+  if (j.error === "nopin") return "This form was made without a PIN, so only the owner's dashboard can open it.";
+  if (j.error === "gone") return "This form isn't here any more.";
+  if (j.error === "key") return "This dashboard link no longer works.";
+  return "Couldn't check the PIN. Try again.";
+}
 
 function load() {
   if (!KEY || !ENDPOINT) { render(); return; }
-  const tokens = mine();
-  post({ action: "list" }).then((j) => {
-    if (j && j.ok) return j;
-    if (j && j.error === "key") return post({ action: "status", tokens });
-    throw new Error("load");
-  }).then((j) => {
-    if (!j || !j.ok) { admin = false; loadErr = j && j.error === "key" ? "badkey" : "net"; forms = []; render(); return; }
+  post({ action: "list", tokens: mine() }).then((j) => {
+    if (!j || !j.ok) { if (admin === null) admin = false; loadErr = j && j.error === "key" ? "badkey" : "net"; render(); return; }
     admin = !!j.admin; forms = j.forms || []; othersLink = j.othersLink || ""; loadErr = ""; render();
   }).catch(() => { loadErr = "net"; if (admin === null) admin = false; render(); });
 }
 
-/* ------------------------------------------------------------ pop-up: new form and delete */
-function openModal(m) { opener = document.activeElement; modal = m; renderModal(); }
+/* ------------------------------------------------------------ pop-ups */
+function openModal(m, focusId) { opener = document.activeElement; modal = m; renderModal(focusId); }
 function closeModal() {
   if (busy) return;
   modal = null; modalRoot.replaceChildren(); document.body.style.overflow = "";
@@ -189,83 +302,107 @@ function readPeople() {
   });
   const l = document.getElementById("plang"); if (l) modal.lang = l.value;
 }
+function stepper(on, total) {
+  const k = [];
+  for (let i = 1; i <= total; i++) k.push(el("i", { class: i <= on ? "on" : null }));
+  return el("div", { class: "steps", "aria-label": "Step " + on + " of " + total }, k.concat([el("span", { text: "Step " + on + " of " + total })]));
+}
+function pinInput(id, label, help) {
+  const inp = el("input", { class: "input pin", id, type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "8", autocomplete: "off", "aria-describedby": help ? id + "h" : null });
+  inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 8); });
+  return el("label", { class: "field", for: id }, [el("span", { class: "l", text: label }), help ? el("span", { class: "help", id: id + "h", text: help }) : null, inp]);
+}
+function shell(head, body, foot) {
+  return el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "mh" }, [
+    el("div", { class: "mhead" }, head), el("div", { class: "mbody" }, body), el("div", { class: "mfoot" }, foot)
+  ]);
+}
 function renderModal(focusId) {
   modalRoot.replaceChildren();
   if (!modal) return;
   document.body.style.overflow = "hidden";
-  const box = el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "mh" });
-  const ov = el("div", { class: "overlay", onclick: (e) => { if (e.target === ov) closeModal(); } }, [box]);
   const m = modal;
+  let box;
   if (m.step === "who") {
-    box.append(
-      el("p", { class: "stepno", text: "New form · Step 1 of 2" }),
-      el("h2", { id: "mh", tabindex: "-1", text: "Who is this form for?" }),
-      el("div", { class: "choices" }, WHO.map((w) => el("button", { type: "button", class: "choice", "data-who": w.id, onclick: () => {
+    box = shell(
+      [stepper(1, 3), el("h2", { id: "mh", tabindex: "-1", text: "Who is this form for?" })],
+      [el("div", { class: "choices" }, WHO.map((w) => el("button", { type: "button", class: "choice", "data-who": w.id, onclick: () => {
         modal = { step: "details", who: w.id, people: w.roles.map((r) => ({ name: "", role: r })), lang: m.lang != null ? m.lang : "hi" };
         renderModal("pn0");
-      } }, [el("span", { text: w.label }), w.sub ? el("small", { text: w.sub }) : null]))),
-      el("div", { class: "mbtns" }, [el("button", { type: "button", class: "ghost", text: "Cancel", onclick: closeModal })])
+      } }, [el("span", { class: "ci" }, [icon(w.icon)]), el("span", { class: "ct" }, [el("b", { text: w.label }), w.sub ? el("small", { text: w.sub }) : null]), el("span", { class: "chev" }, [icon("chev")])])))],
+      [btn("btn-quiet", "Cancel", closeModal)]
     );
   } else if (m.step === "details") {
     const rows = m.people.map((p, i) => {
       const label = p.role === "Mother" ? "Mother's full name" : p.role === "Father" ? "Father's full name" : p.role === "Self" ? "Your full name" : "Full name";
-      const name = el("input", { type: "text", id: "pn" + i, maxlength: "60", autocomplete: "off", placeholder: "As in the passport" });
+      const name = el("input", { class: "input", type: "text", id: "pn" + i, maxlength: "60", autocomplete: "off", placeholder: "As in the passport" });
       name.value = p.name;
-      const role = el("select", { id: "pr" + i, "aria-label": "Who person " + (i + 1) + " is" }, ROLES.map((r) => el("option", { value: r, text: r === "Self" ? "Me" : r })));
+      const role = el("select", { class: "input", id: "pr" + i, "aria-label": "Who person " + (i + 1) + " is" }, ROLES.map((r) => el("option", { value: r, text: r === "Self" ? "Me" : r })));
       role.value = p.role;
       return el("div", { class: "prow" }, [
-        el("label", { class: "f", for: "pn" + i }, [label, name]),
-        el("label", { class: "f rl", for: "pr" + i }, ["Who they are", role]),
-        m.people.length > 1 ? el("button", { type: "button", class: "quiet x", "aria-label": "Remove person " + (i + 1), text: "Remove", onclick: () => { readPeople(); modal.people.splice(i, 1); renderModal("pn0"); } }) : el("span", {})
+        el("label", { class: "field", for: "pn" + i }, [el("span", { class: "l", text: label }), name]),
+        el("label", { class: "field rl", for: "pr" + i }, [el("span", { class: "l", text: "Who they are" }), role]),
+        m.people.length > 1 ? btn("btn-quiet danger x", "Remove", () => { readPeople(); modal.people.splice(i, 1); renderModal("pn0"); }, { "aria-label": "Remove person " + (i + 1) }) : el("span", {})
       ]);
     });
-    const lang = el("select", { id: "plang" }, LANGS.map(([v, t]) => el("option", { value: v, text: t })));
+    const lang = el("select", { class: "input", id: "plang" }, LANGS.map(([v, t]) => el("option", { value: v, text: t })));
     lang.value = m.lang;
-    box.append(
-      el("p", { class: "stepno", text: "New form · Step 2 of 2" }),
-      el("h2", { id: "mh", tabindex: "-1", text: m.people.length > 1 ? "Their names and language" : "Name and language" }),
-      el("p", { class: "muted small", text: "Each person only sees their own questions. Answers are saved in English." }),
-      ...rows,
-      m.people.length < 3 ? el("div", {}, [el("button", { type: "button", class: "ghost", id: "addp", text: "Add another person", onclick: () => { readPeople(); modal.people.push({ name: "", role: "Other" }); renderModal("pn" + (modal.people.length - 1)); } })]) : null,
-      el("label", { class: "f", for: "plang" }, ["Language shown under the English", el("span", { class: "hint", text: "Each question shows this language below the English." }), lang]),
-      el("p", { class: "err", id: "merr", role: "alert" }),
-      el("div", { class: "mbtns" }, [
-        el("button", { type: "button", class: "ghost", text: "Back", onclick: () => { readPeople(); modal = { step: "who", lang: modal.lang }; renderModal(); } }),
-        el("div", { class: "right" }, [el("button", { type: "button", id: "mgo", text: "Create form", onclick: create })])
-      ])
+    box = shell(
+      [stepper(2, 3), el("h2", { id: "mh", tabindex: "-1", text: m.people.length > 1 ? "Their names and language" : "Name and language" }),
+        el("p", { class: "sub", text: "Each person only sees their own questions. Answers are saved in English." })],
+      rows.concat([
+        m.people.length < 3 ? el("div", {}, [btn("btn-secondary", "Add another person", () => { readPeople(); modal.people.push({ name: "", role: "Other" }); renderModal("pn" + (modal.people.length - 1)); }, { id: "addp", icon: "plus" })]) : null,
+        el("label", { class: "field", for: "plang" }, [el("span", { class: "l", text: "Language shown under the English" }), el("span", { class: "help", text: "Every question shows this language below the English." }), lang]),
+        el("p", { class: "err", id: "merr", role: "alert" })
+      ]),
+      [btn("btn-quiet", "Back", () => { readPeople(); modal = Object.assign({}, modal, { step: "who" }); renderModal(); }),
+        el("div", { class: "right" }, [btn("btn-primary", "Next", toPin, { id: "mnext" })])]
+    );
+  } else if (m.step === "pin") {
+    box = shell(
+      [stepper(3, 3), el("h2", { id: "mh", tabindex: "-1", text: "Set a PIN for this form" }),
+        el("p", { class: "sub", text: "You'll use it on this dashboard to see the form's link and progress. " + (m.people.length > 1 ? "The people filling it in" : (m.people[0].role === "Self" ? "You" : "The person filling it in")) + " won't need it." })],
+      [pinInput("pin1", "PIN", "4 to 8 digits"), pinInput("pin2", "Type it again"), el("p", { class: "err", id: "merr", role: "alert" })],
+      [btn("btn-quiet", "Back", () => { modal.step = "details"; renderModal("pn0"); }),
+        el("div", { class: "right" }, [btn("btn-primary", "Create form", create, { id: "mgo" })])]
     );
   } else if (m.step === "done") {
     const f = m.form;
-    box.append(
-      el("h2", { id: "mh", tabindex: "-1", text: "Form " + f.n + " is ready" }),
-      el("p", { text: "Send this link to " + names(f) + ". It saves by itself, so they can stop and come back to it." }),
-      el("div", { class: "linkbox", text: f.link }),
-      el("div", { class: "btns" }, [
-        el("button", { type: "button", text: "Copy link", onclick: () => copy(f.link) }),
-        el("a", { class: "btn ghost", href: waLink(f), target: "_blank", rel: "noopener", text: "Send on WhatsApp" }),
-        el("a", { class: "btn ghost", href: f.link, target: "_blank", rel: "noopener", text: "Open form" })
-      ]),
-      el("p", { class: "muted small", text: "Anyone with this link can open and change this form, so share it only with them." }),
-      el("div", { class: "mbtns" }, [el("div", { class: "right" }, [el("button", { type: "button", class: "ghost", id: "mdone", text: "Done", onclick: closeModal })])])
+    box = shell(
+      [el("div", { class: "success" }, [icon("check")]), el("h2", { id: "mh", tabindex: "-1", text: "Form " + f.n + " is ready" }),
+        el("p", { class: "sub", text: "Send this link to " + names(f) + ". They don't need the PIN, and the form saves by itself as they go." })],
+      [el("div", { class: "linkbox", text: f.link }),
+        el("div", { class: "factions", style: "border-top:0;padding-top:0" }, [
+          btn("btn-primary", "Copy link", () => copy(f.link), { icon: "copy" }),
+          el("a", { class: "btn btn-secondary", href: waLink(f), target: "_blank", rel: "noopener" }, [icon("chat"), el("span", { text: "WhatsApp" })]),
+          el("a", { class: "btn btn-secondary", href: f.link, target: "_blank", rel: "noopener" }, [icon("open"), el("span", { text: "Open" })])
+        ]),
+        el("p", { class: "note" }, [icon("shield"), el("span", { text: "Anyone with this link can open and change this form, so share it only with them. Keep the PIN to yourself." })])],
+      [el("div", { class: "right" }, [btn("btn-secondary", "Done", closeModal, { id: "mdone" })])]
+    );
+  } else if (m.step === "unlock") {
+    const f = m.form;
+    box = shell(
+      [el("h2", { id: "mh", tabindex: "-1", text: "Enter the PIN for Form " + f.n }),
+        el("p", { class: "sub", text: "The PIN was set by whoever started this form." })],
+      [pinInput("upin", "PIN"), el("p", { class: "err", id: "merr", role: "alert" })],
+      [el("div", { class: "right" }, [btn("btn-quiet", "Cancel", closeModal), btn("btn-primary", "Unlock", () => unlock(f), { id: "mgo", icon: "unlock" })])]
     );
   } else if (m.step === "delete") {
     const f = m.form;
-    box.append(
-      el("h2", { id: "mh", tabindex: "-1", text: admin ? "Delete Form " + f.n + "?" : "Remove Form " + f.n + " from this list?" }),
-      el("p", { text: admin
-        ? names(f) + "'s form will leave this list and its link will stop working, so they can't open it any more."
-        : "It only leaves this list on this phone or computer. The form isn't deleted, and its link still works." }),
-      admin ? el("p", { class: "muted small", text: "If you change your mind, it's in the Deleted forms tab of your sheet. Move its row back to the Forms tab to bring it back." }) : null,
-      el("p", { class: "err", id: "merr", role: "alert" }),
-      el("div", { class: "mbtns" }, [el("div", { class: "right" }, [
-        el("button", { type: "button", class: "ghost", text: "Cancel", onclick: closeModal }),
-        el("button", { type: "button", class: "danger", id: "mdel", text: admin ? "Delete form" : "Remove", onclick: () => remove(f) })
-      ])])
+    box = shell(
+      [el("h2", { id: "mh", tabindex: "-1", text: "Delete Form " + f.n + "?" }),
+        el("p", { class: "sub", text: names(f) + "'s form will leave this list and its link will stop working, so they can't open it any more." })],
+      [admin ? el("p", { class: "note" }, [icon("shield"), el("span", { text: "If you change your mind, it's in the Deleted forms tab of your sheet. Move its row back to the Forms tab to bring it back." })]) : pinInput("dpin", "Enter this form's PIN to delete it"),
+        el("p", { class: "err", id: "merr", role: "alert" })],
+      [el("div", { class: "right" }, [btn("btn-quiet", "Cancel", closeModal), btn("btn-danger", "Delete form", () => remove(f), { id: "mdel", icon: "trash" })])]
     );
   }
-  modalRoot.append(ov);
+  const scrim = el("div", { class: "scrim", onclick: (e) => { if (e.target === scrim) closeModal(); } }, [box]);
+  modalRoot.append(scrim);
   const f = (focusId && document.getElementById(focusId)) || document.getElementById("mh");
   if (f) f.focus();
+  modalRoot.querySelectorAll("input.pin").forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = document.getElementById("mgo") || document.getElementById("mdel"); if (b) b.click(); } }));
 }
 modalRoot.addEventListener("keydown", (e) => {
   if (!modal) return;
@@ -277,108 +414,149 @@ modalRoot.addEventListener("keydown", (e) => {
   if (e.shiftKey && (document.activeElement === first || document.activeElement.id === "mh")) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
+function setErr(t, focusId) { const err = document.getElementById("merr"); if (err) err.textContent = t; if (focusId) { const n = document.getElementById(focusId); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } } }
 
-function create() {
+function toPin() {
   readPeople();
-  const people = modal.people.map((p) => ({ name: p.name.trim(), role: p.role })).filter((p) => p.name);
-  const err = document.getElementById("merr");
-  if (!people.length) { err.textContent = "Type at least one name."; document.getElementById("pn0").focus(); return; }
+  if (!modal.people.some((p) => p.name.trim())) return setErr("Type at least one name.", "pn0");
   const empty = modal.people.findIndex((p) => !p.name.trim());
-  if (empty >= 0) { err.textContent = "Type a name for each person, or tap Remove next to the empty one."; document.getElementById("pn" + empty).focus(); return; }
-  busy = true; err.textContent = "Creating..."; document.getElementById("mgo").disabled = true;
-  post({ action: "create", people, lang: modal.lang }).then((j) => {
+  if (empty >= 0) return setErr("Type a name for each person, or tap Remove next to the empty one.", "pn" + empty);
+  modal.step = "pin"; renderModal("pin1");
+}
+function create() {
+  const a = document.getElementById("pin1").value, b = document.getElementById("pin2").value;
+  if (!/^\d{4,8}$/.test(a)) return setErr("Use 4 to 8 digits.", "pin1");
+  if (a !== b) return setErr("The two PINs don't match.", "pin2");
+  const people = modal.people.map((p) => ({ name: p.name.trim(), role: p.role }));
+  busy = true; setErr("Creating..."); document.getElementById("mgo").disabled = true;
+  post({ action: "create", people, lang: modal.lang, pin: a }).then((j) => {
     busy = false;
     if (!j || !j.ok || !j.form) {
-      err.textContent = j && j.error === "limit" ? "Too many new forms today. Try again tomorrow." : j && j.error === "key" ? "This dashboard link no longer works. Ask for a new one." : "Couldn't create the form. Try again.";
+      setErr(j && j.error === "limit" ? "Too many new forms today. Try again tomorrow." : j && j.error === "key" ? "This dashboard link no longer works. Ask for a new one." : j && j.error === "pin" ? "Use 4 to 8 digits." : "Couldn't create the form. Try again.");
       document.getElementById("mgo").disabled = false; return;
     }
     const f = j.form; addMine(f.token);
-    forms = [f].concat(forms.filter((x) => x.token !== f.token));
+    forms = [f].concat(forms.filter((x) => x.n !== f.n));
     render();
     modal = { step: "done", form: f }; renderModal("mh");
-  }).catch(() => { busy = false; err.textContent = "No internet connection. Try again."; document.getElementById("mgo").disabled = false; });
+  }).catch(() => { busy = false; setErr("No internet connection. Try again."); document.getElementById("mgo").disabled = false; });
+}
+function unlock(f) {
+  const pin = document.getElementById("upin").value;
+  if (!/^\d{4,8}$/.test(pin)) return setErr("Type the 4 to 8 digit PIN.", "upin");
+  busy = true; setErr(""); document.getElementById("mgo").disabled = true;
+  post({ action: "unlock", n: f.n, pin }).then((j) => {
+    busy = false;
+    if (!j || !j.ok || !j.form) { setErr(pinError(j), "upin"); document.getElementById("upin").value = ""; document.getElementById("mgo").disabled = false; return; }
+    addMine(j.form.token);
+    forms = forms.map((x) => (x.n === f.n ? j.form : x));
+    render(); closeModal(); toast("Form " + f.n + " unlocked on this device");
+  }).catch(() => { busy = false; setErr("No internet connection. Try again."); document.getElementById("mgo").disabled = false; });
 }
 function remove(f) {
-  if (!admin) {
-    dropMine(f.token); forms = forms.filter((x) => x.token !== f.token);
-    modal = null; render(); closeModal(); toast("Removed from this list"); return;
-  }
-  const err = document.getElementById("merr");
-  busy = true; err.textContent = "Deleting..."; document.getElementById("mdel").disabled = true;
-  post({ action: "delete", token: f.token }).then((j) => {
+  const body = admin ? { action: "delete", token: f.token } : { action: "delete", n: f.n, pin: (document.getElementById("dpin") || {}).value || "" };
+  if (!admin && !/^\d{4,8}$/.test(body.pin)) return setErr("Type this form's PIN.", "dpin");
+  busy = true; setErr("Deleting..."); document.getElementById("mdel").disabled = true;
+  post(body).then((j) => {
     busy = false;
-    if (!j || !j.ok) { err.textContent = j && j.error === "key" ? "This dashboard link no longer works." : "Couldn't delete it. Try again."; document.getElementById("mdel").disabled = false; return; }
-    dropMine(f.token); forms = forms.filter((x) => x.token !== f.token);
+    if (!j || !j.ok) { setErr(admin ? "Couldn't delete it. Try again." : pinError(j), admin ? null : "dpin"); document.getElementById("mdel").disabled = false; return; }
+    if (f.token) dropMine(f.token);
+    forms = forms.filter((x) => x.n !== f.n);
     render(); closeModal(); toast("Form " + f.n + " deleted");
-  }).catch(() => { busy = false; err.textContent = "No internet connection. Try again."; document.getElementById("mdel").disabled = false; });
+  }).catch(() => { busy = false; setErr("No internet connection. Try again."); document.getElementById("mdel").disabled = false; });
 }
+function relock(f) { dropMine(f.token); forms = forms.map((x) => (x.n === f.n ? { n: f.n, created: f.created, locked: true, hasPin: true, people: f.people.map((p) => ({ name: String(p.name).split(/\s+/)[0], role: p.role })) } : x)); render(); toast("Form " + f.n + " locked on this device"); }
 
 /* ------------------------------------------------------------ page */
 function formCard(f) {
+  if (f.locked) {
+    const who = f.people.map((p) => p.name).filter(Boolean).join(" and ") || "No names";
+    return el("article", { class: "card fcard", "data-n": String(f.n) }, [
+      el("div", { class: "fhead" }, [
+        el("div", {}, [el("h3", { text: "Form " + f.n }), el("p", { class: "fmeta", text: f.created ? "Started " + day(f.created) : "" })]),
+        el("div", { class: "badges" }, [el("span", { class: "badge" }, [icon("lock"), el("span", { text: "Locked" })])])
+      ]),
+      el("div", { class: "locked" }, [
+        el("p", { class: "who" }, [el("b", { text: who })]),
+        f.hasPin ? btn("btn-secondary unl", "Enter PIN", () => openModal({ step: "unlock", form: f }, "upin"), { icon: "unlock" }) : el("span", { class: "fmeta", text: "Only the owner can open this one" })
+      ])
+    ]);
+  }
   const people = f.people.map((p) => {
     const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
     const complete = p.total > 0 && p.done >= p.total;
     return el("div", { class: "person" }, [
+      el("span", { class: "avatar", "aria-hidden": "true", text: initials(p.name) }),
       el("span", { class: "nm", text: p.name }),
       el("span", { class: "ct" + (complete ? " done" : ""), text: p.total ? (complete ? "All " + p.total + " pages done" : p.done + " of " + p.total + " pages") : "Not started" }),
       el("div", { class: "bar" + (complete ? " done" : ""), role: "progressbar", "aria-label": p.name + " progress", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) }, [el("i", { style: "width:" + pct + "%" })]),
       p.later && p.later.length ? el("p", { class: "later", text: "To fill later: " + p.later.join(", ") }) : null
     ]);
   });
-  const meta = [f.saved ? "Last saved " + when(f.saved) : "No answers yet", f.lang].filter(Boolean).join(" · ");
-  return el("article", { class: "fcard", "data-n": String(f.n) }, [
-    el("div", { class: "fhead" }, [el("h3", { text: "Form " + f.n }), el("span", { class: "muted small", text: meta })]),
-    ...people,
-    el("div", { class: "fbtns" }, [
-      el("button", { type: "button", text: "Copy link", onclick: () => copy(f.link) }),
-      el("a", { class: "btn ghost", href: waLink(f), target: "_blank", rel: "noopener", text: "WhatsApp" }),
-      el("a", { class: "btn ghost", href: f.link, target: "_blank", rel: "noopener", text: "Open" }),
+  const allDone = f.people.length && f.people.every((p) => p.total > 0 && p.done >= p.total);
+  return el("article", { class: "card fcard", "data-n": String(f.n) }, [
+    el("div", { class: "fhead" }, [
+      el("div", {}, [el("h3", { text: "Form " + f.n }), el("p", { class: "fmeta", text: [f.created ? "Started " + day(f.created) : "", f.saved ? "Last saved " + when(f.saved) : "No answers yet"].filter(Boolean).join(" · ") })]),
+      el("div", { class: "badges" }, [
+        allDone ? el("span", { class: "badge ok" }, [icon("check"), el("span", { text: "Complete" })]) : null,
+        el("span", { class: "badge gold" }, [icon("globe"), el("span", { text: f.lang })])
+      ])
+    ]),
+    el("div", { class: "people" }, people),
+    el("div", { class: "factions" }, [
+      btn("btn-primary", "Copy link", () => copy(f.link), { icon: "copy" }),
+      el("a", { class: "btn btn-secondary", href: waLink(f), target: "_blank", rel: "noopener" }, [icon("chat"), el("span", { text: "WhatsApp" })]),
+      el("a", { class: "btn btn-secondary", href: f.link, target: "_blank", rel: "noopener" }, [icon("open"), el("span", { text: "Open" })]),
       el("span", { class: "grow" }),
-      el("button", { type: "button", class: "quiet del", "aria-label": (admin ? "Delete Form " : "Remove Form ") + f.n, text: admin ? "Delete" : "Remove", onclick: () => openModal({ step: "delete", form: f }) })
+      admin ? null : btn("btn-quiet relock", "Lock", () => relock(f), { "aria-label": "Lock Form " + f.n + " on this device", icon: "lock" }),
+      btn("btn-quiet danger del", "Delete", () => openModal({ step: "delete", form: f }), { "aria-label": "Delete Form " + f.n, icon: "trash" })
     ])
   ]);
 }
 
 function render() {
-  const focusN = document.activeElement && document.activeElement.closest ? (document.activeElement.closest(".fcard") || {}).dataset : null;
-  app.replaceChildren();
   const ready = KEY && ENDPOINT && loadErr !== "badkey" && admin !== null;
-  app.append(el("header", { class: "top" }, [
-    el("div", {}, [el("p", { class: "kicker", text: "US visitor visa" }), el("h1", { text: "DS-160 forms" })]),
-    ready ? el("button", { type: "button", class: "newbtn", id: "newbtn", text: "New form", onclick: () => openModal({ step: "who" }) }) : null
-  ]));
+  top.replaceChildren(
+    el("div", { class: "brand" }, [el("span", { class: "seal", "aria-hidden": "true", text: "DS" }), el("div", {}, [el("p", { class: "kicker", text: "US visitor visa" }), el("h1", { text: "DS-160 forms" })])]),
+    ready ? btn("btn-primary btn-lg newbtn", "New form", () => openModal({ step: "who" }), { id: "newbtn", icon: "plus", "aria-label": "New form" }) : null
+  );
+  app.replaceChildren();
   if (!KEY || !ENDPOINT || loadErr === "badkey") {
-    app.append(el("section", { class: "card" }, [
-      el("h2", { text: "This link doesn't work" }),
-      el("p", { class: "lead", text: "Open the dashboard with the private link you were given. If it stopped working, ask for a new one." })
+    app.append(el("section", { class: "empty" }, [
+      el("h3", { text: "This link doesn't work" }),
+      el("p", { text: "Open the dashboard with the link you were given. If it stopped working, ask for a new one." })
     ]));
     return;
   }
-  if (admin === null) { app.append(el("p", { class: "lead", text: "Loading your forms..." })); return; }
-  app.append(el("p", { class: "lead", text: admin ? "Every form and how far each person has got. Each form saves by itself as people type." : "Start a form with New form and send its link. Forms you start here are listed below on this phone or computer." }));
-  const head = el("div", { class: "listhead" }, [
-    el("h2", { text: admin ? "All forms" + (forms.length ? " (" + forms.length + ")" : "") : "Forms you started here" }),
-    el("button", { type: "button", class: "ghost", text: "Refresh", onclick: load })
-  ]);
-  app.append(head);
-  if (loadErr === "net") app.append(el("p", { class: "err", text: "Couldn't load the latest progress. Check the internet and tap Refresh." }));
-  const list = el("div", { class: "forms" });
+  if (admin === null) { app.append(el("div", { class: "skeleton", "aria-label": "Loading forms" }), el("div", { class: "skeleton" })); return; }
+  const lockedCount = forms.filter((f) => f.locked).length;
+  app.append(el("section", { class: "intro" }, [
+    el("h2", { text: admin ? "Your DS-160 forms" : "DS-160 forms" }),
+    el("p", { text: admin ? "Every form and how far each person has got. Each form saves by itself as people type." : "Start a form with New form, or enter a form's PIN to see its link and progress." })
+  ]));
+  app.append(el("div", { class: "toolbar" }, [
+    el("h2", {}, ["All forms", forms.length ? el("span", { class: "count", text: String(forms.length) }) : null]),
+    btn("btn-quiet btn-icon", "", load, { "aria-label": "Refresh", title: "Refresh", icon: "refresh" })
+  ]));
+  if (loadErr === "net") app.append(el("p", { class: "alert", text: "Couldn't load the latest. Check the internet and tap Refresh." }));
+  const list = el("div", { class: "list" });
   if (!forms.length) list.append(el("div", { class: "empty" }, [
-    el("p", { text: admin ? "No forms yet." : "Nothing here yet. Forms you start on this device show up here." }),
-    el("p", { style: "margin-top:12px" }, [el("button", { type: "button", text: "Start a new form", onclick: () => openModal({ step: "who" }) })])
+    el("h3", { text: "No forms yet" }),
+    el("p", { text: "Start one for your parents, yourself or anyone else. You'll get a link to send them." }),
+    btn("btn-primary btn-lg", "New form", () => openModal({ step: "who" }), { icon: "plus" })
   ]));
   forms.forEach((f) => list.append(formCard(f)));
   app.append(list);
+  if (!admin && lockedCount) app.append(el("p", { class: "note" }, [icon("lock"), el("span", { text: "Locked forms show first names only. Their links and answers stay hidden until the right PIN is entered." })]));
   if (admin) {
-    app.append(el("p", { class: "note", text: "This page shows every form and its link, so keep this dashboard link to yourself. Anyone with a form's link can open and change that form." }));
-    if (othersLink) app.append(el("details", { class: "card share" }, [
-      el("summary", { text: "Let someone else start forms" }),
-      el("p", { class: "small muted", text: "This link lets them start new forms. They'll only see forms they start on their own phone or computer, never yours, and they can't delete any. Their forms also show up here." }),
+    app.append(el("p", { class: "note" }, [icon("shield"), el("span", { text: "This dashboard link opens every form without a PIN, so keep it to yourself." })]));
+    if (othersLink) app.append(el("section", { class: "card panel" }, [
+      el("h3", { text: "Dashboard link for others" }),
+      el("p", { text: "Lets anyone start a form with their own PIN. They see every form as locked, with first names only, until they enter that form's PIN." }),
       el("div", { class: "linkbox", text: othersLink }),
-      el("div", { class: "btns" }, [el("button", { type: "button", text: "Copy link for others", onclick: () => copy(othersLink) })])
+      el("div", {}, [btn("btn-secondary", "Copy link for others", () => copy(othersLink), { icon: "link" })])
     ]));
   }
-  if (focusN && focusN.n) { const c = app.querySelector('.fcard[data-n="' + focusN.n + '"] .del'); if (c && !modal) c.focus(); }
 }
 
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && admin !== null && !busy && !modal) load(); });
