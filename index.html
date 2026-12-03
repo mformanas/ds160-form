@@ -929,6 +929,8 @@ function merge(f) {
     for (const k in sa[i]) { a[k] = sa[i][k]; nb[k] = J(sa[i][k]); }
     for (const k in sl[i]) { l[k] = !!sl[i][k]; nl[k] = J(!!sl[i][k]); }
     for (const k in state.answers[i]) if (J(state.answers[i][k]) !== base.answers[i][k]) a[k] = state.answers[i][k];
+    /* An answer this phone thinks it saved, but the Sheet never got (older versions dropped the Security answers): keep it and send it again. */
+    for (const k in state.answers[i]) if (!(k in sa[i]) && base.answers[i][k] !== undefined && !isEmpty(state.answers[i][k])) a[k] = state.answers[i][k];
     for (const k in state.later[i]) if (J(!!state.later[i][k]) !== base.later[i][k]) l[k] = !!state.later[i][k];
     const ta = state.answers[i]; Object.keys(ta).forEach((k) => delete ta[k]); Object.assign(ta, a);
     const tl2 = state.later[i]; Object.keys(tl2).forEach((k) => delete tl2[k]); Object.assign(tl2, l);
