@@ -177,13 +177,13 @@ function doPost(e) {
       if (!(i >= 0 && i < data.people.length)) return;
       const set = p.set && typeof p.set === 'object' ? p.set : {};
       Object.keys(set).slice(0, 400).forEach(function (k) {
-        if (!/^[A-Za-z0-9]{1,40}$/.test(k)) return;
+        if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) return;
         const v = cleanValue(set[k]);
         if (v !== undefined) data.answers[i][k] = v;
       });
       const later = p.later && typeof p.later === 'object' ? p.later : {};
       Object.keys(later).slice(0, 100).forEach(function (k) {
-        if (!/^[A-Za-z0-9]{1,40}$/.test(k)) return;
+        if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) return;
         if (later[k] === true) data.later[i][k] = true; else delete data.later[i][k];
       });
     });
@@ -403,7 +403,7 @@ function cleanValue(v) {
     return v.slice(0, 10).map(function (it) {
       const o = {};
       if (it && typeof it === 'object' && !Array.isArray(it)) Object.keys(it).slice(0, 30).forEach(function (k) {
-        if (/^[A-Za-z0-9]{1,40}$/.test(k) && typeof it[k] === 'string') o[k] = clip(it[k], 3000);
+        if (/^[A-Za-z0-9_]{1,40}$/.test(k) && typeof it[k] === 'string') o[k] = clip(it[k], 3000);
       });
       return o;
     });
